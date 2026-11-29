@@ -94,11 +94,17 @@ reference configurations retain uncertainty labels. See the
 
 The 4.0 development branch tracks its verified integration baseline and each
 increment in the [roadmap](docs/QUANTUM_LAB_4_ROADMAP.md) and
-[implementation report](docs/QUANTUM_LAB_4_IMPLEMENTATION.md).
+[continuation report](docs/QUANTUM_LAB_4_CONTINUATION.md).
 In a build of that branch, open **Spectroscopy → Coherent drive** for a
 two-state absorption and stimulated-emission experiment, or **Atomic Theory**
 for the eight-model Journey Through the Atom and its Rutherford and de Broglie
 experiments.
+
+The development branch also provides **Quantum Dynamics → Numerical wave
+propagation** for browser-worker 1D and 2D calculations. In the local Python
+edition, **3D numerical propagation** runs bounded Fourier jobs and returns
+complex slices and an optional final WebGL2 volume.
+[Numerical models and limits](docs/QUANTUM_DYNAMICS.md)
 
 The original Pygame simulator and Git history are preserved. Project licensing
 and a stable release remain separate owner decisions.

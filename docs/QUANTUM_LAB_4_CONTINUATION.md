@@ -26,6 +26,20 @@ See the [solver documentation](QUANTUM_DYNAMICS.md), [scientific
 validation](SCIENTIFIC_VALIDATION.md), [rendering methods](RENDERING_ENGINE.md)
 and [performance record](PERFORMANCE_BENCHMARKS.md).
 
+## Verification on 29 November 2026
+
+| Suite | Outcome |
+| --- | --- |
+| Python science and API | 144 passed, including four new bounded 3D tests. Both existing SDK examples, the new 3D SDK smoke call and `pip check` passed. |
+| Browser science and lifecycle | 5,524 reference and orbital, 2,457 configuration/property, 980 coherent-drive, 40 historical, 93 spatial TDSE, 953 optical Bloch and volume, and four lifecycle checks passed. |
+| Full local Chrome | 166 workflows passed, including the real 3D job, its volume rendering, Chromium context restoration and viewport animation. |
+| Standalone Pages in Chrome | 25 passed and one local-only 3D test skipped. |
+| Standalone Pages in WebKit | 23 passed and three skipped. The skips cover the local-only 3D job and the Chromium-specific encoder and context-loss workflows. |
+| Local public ASGI in Chrome | All eight workflows passed. |
+| Firefox 157 | Playwright launched the binary but macOS rejected access to its temporary profile. Application compatibility remains unverified. |
+| Native Safari | WebDriver reported that Allow Remote Automation is disabled. The standalone WebKit suite covers the separate engine build. |
+| Bundles and legacy simulator | Both frontend builds pass. The original Pygame modules match their initial Git revision. |
+
 ## Exact next implementation tasks
 
 1. Extend the 3D result schema with bounded current slices and optionally retain

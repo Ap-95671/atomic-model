@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.4 development increment
+
+- Add browser 1D and 2D spatial solvers and bounded cancellable Python 3D jobs.
+- Add numerical wavefunction playback, physical diagnostics and export.
+- Add WebGL2 density volumes, viewport recording and context restoration.
+- Add optical Bloch relaxation, coherence, linewidth and ionization readouts.
+
 ## 3.3 atomic evolution and optics increment
 
 - Add an E1-selected coherent drive with state populations, finite-pulse

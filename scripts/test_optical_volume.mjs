@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { build } from '../frontend/node_modules/esbuild/lib/main.js';
 const compiled=await build({stdin:{contents:"export {opticalBloch} from './optical-bloch';export {coulombDensityCube} from './orbital-volume';",
-  resolveDir:new URL('../frontend/src/science/',import.meta.url).pathname},bundle:true,write:false,format:'esm'});
+  resolveDir:fileURLToPath(new URL('../frontend/src/science/',import.meta.url))},bundle:true,write:false,format:'esm'});
 const {opticalBloch,coulombDensityCube}=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);
 let checks=0;
 const close=(a,b,tolerance)=>{checks++;assert.ok(Math.abs(a-b)<tolerance,`${a} differs from ${b}, tolerance ${tolerance}`);};

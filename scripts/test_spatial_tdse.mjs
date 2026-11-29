@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
+import { fileURLToPath } from 'node:url';
 import { build } from '../frontend/node_modules/esbuild/lib/main.js';
 const compiled = await build({
   stdin:{contents:"export {checkConfig} from './model'; export {propagate} from './propagate';",
-    resolveDir:new URL('../frontend/src/science/tdse/',import.meta.url).pathname},
+    resolveDir:fileURLToPath(new URL('../frontend/src/science/tdse/',import.meta.url))},
   bundle:true,write:false,format:'esm',
 });
 const {checkConfig,propagate}=await import(`data:text/javascript;base64,${Buffer.from(compiled.outputFiles[0].text).toString('base64')}`);

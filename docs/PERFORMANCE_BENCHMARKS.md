@@ -59,3 +59,37 @@ large allocations for one 100,000-point cloud and zero further large
 allocations during styling, phase switching, rotation and clipping.
 
 Run `node scripts/profile_orbital_cloud.mjs BASE_URL OUTPUT_JSON` to reproduce.
+
+## Integrated 3.4 continuation
+
+Five fresh Chrome 157 contexts on the same Apple M4, at 1440 × 1000 and with
+the same uncompressed loopback server, give these medians versus integrated 3.3.
+
+| Measurement | Integrated 3.3 | Integrated 3.4 |
+| --- | ---: | ---: |
+| Periodic Explorer heading ready | 100.1 ms | 100.5 ms |
+| JavaScript fetched by direct Periodic Explorer entry | 144,958 B | 149,426 B |
+| Post-GC V8 heap on Periodic Explorer | 1.98 MiB | 1.98 MiB |
+| Atomic canvases on Periodic Explorer | 0 | 0 |
+| First entry into Atomic Explorer from Periodic Explorer | 138.0 ms | 137.3 ms |
+| Warm Atomic revisit | 50.0 ms | 49.9 ms |
+| Post-GC V8 heap change across ten revisits | +0.69 MiB | +0.69 MiB |
+
+The static entry is 97.10 kB, with a 339.90 kB deferred Three.js WebGL renderer.
+The application loads the volume shader when used.
+
+Separate twelve-second rotation profiles on the Chrome ANGLE Metal renderer
+observed **60.0 browser frame callbacks/s at 100,000 points** and **40.1 at one
+million**. Their 95th percentile callback intervals were 16.7 and 33.4 ms.
+Preset selection to worker-ready wall times were 58.9 and 202.4 ms respectively.
+The GPU timer-query extension was present. These measurements count browser
+callbacks and elapsed wall time. GPU execution time was outside this profile.
+Use `node scripts/profile_orbital_cloud.mjs BASE_URL OUTPUT_JSON 12 1`.
+
+The standalone browser worker, with 200 steps, completed a 256-point 1D run in
+a median **61.5 ms** and a 128² 2D run in **822.6 ms**. These three-run medians
+include click-to-result UI latency. The direct Python engine, with 80 steps,
+ran in **15.9 ms at 24³** and **40.6 ms at 32³** across five warm samples.
+JSON results occupied 359,500 and 704,843 bytes. The Python figures exclude
+subprocess startup, queuing, network and serialization. Browser timings can be
+repeated with `node scripts/profile_spatial_tdse.mjs BASE_URL OUTPUT_JSON`.
