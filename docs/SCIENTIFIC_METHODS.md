@@ -1,5 +1,36 @@
 # Scientific methods
 
+## Two-state coherent photon drive
+
+The coherent drive reuses the selected hydrogenic transition and its E1 matrix
+element. The model treats the selected dipole component `d` as the coupling
+to a classical field of peak amplitude `E`. With angular detuning
+`Δ = 2π(f − f₀)` and `Ω = |d|E/ℏ`, the rotating-wave Hamiltonian gives
+`P_transfer(t) = Ω² sin²(t √(Ω² + Δ²)/2) / (Ω² + Δ²)`. The analytical
+result belongs to an effective two-state model. Lower-state preparation shows
+absorption and upper-state preparation shows stimulated emission. A zero
+E1 matrix element produces zero transfer. The spectral plot scans the transfer
+at the end of the rectangular pulse. It includes duration and drive strength,
+while spontaneous decay, dephasing, fluorescence, other levels and continuum
+ionization are outside this model. Supported inputs keep the generalized Rabi
+frequency within 1% of the carrier, at least ten carrier periods within the
+pulse, and at most 80 generalized Rabi cycles within the time plot.
+[MIT rotating-wave derivation](https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/23f23a23487b97c09aaf468f478987c9_MIT5_61F17_lec36.pdf) · [CODATA 2022](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf)
+
+## Atomic evolution experiments
+
+Rutherford scattering uses the repulsive point-Coulomb potential `k/r` with
+`k = Zα Zₜ e²/(4πε₀)` and `Zα = 2`. With `a = k/(2E)`, the deflection is
+`θ = 2 atan2(a, b)` and the periapsis is `a + √(a²+b²)`. The open hyperbola
+is drawn with equal physical scale on both axes. The angular histogram
+integrates the impact-parameter area distribution of a uniform disk, using
+`P(Θ ≥ θ) = min(1, [a cot(θ/2)/b_max]²)`. This is an analytical classical
+single-scattering model with a fixed target and no screening or nuclear force.
+The de Broglie ring draws one real component of a wave with wavelength
+`2πr/N`. Integer `N` closes the phase. Noninteger `N` displays a seam mismatch
+in a qualitative standing-wave illustration.
+[Rutherford paper](https://doi.org/10.1080/14786440508637080) · [de Broglie Nobel lecture](https://www.nobelprize.org/uploads/2016/04/broglie-lecture.pdf)
+
 The original 2.0 record below is preserved. Current 3.0 alpha additions and
 independent numerical evidence are in [3.0 validation](QUANTUM_LAB_3_VALIDATION.md);
 [current limitations](LIMITATIONS.md) and the [feature audit](FEATURE_COMPLETENESS_AUDIT.md)

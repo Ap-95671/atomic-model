@@ -1,5 +1,11 @@
 # Supported scope and remaining work · 3.0 alpha
 
+The [4.0 development report](QUANTUM_LAB_4_IMPLEMENTATION.md) describes newer
+branch work. The coherent-drive experiment is a closed two-state model and
+omits spontaneous decay, fluorescence and ionization. Historical scattering
+captures a point-Coulomb fixed-target limit. Dense orbital particles and density
+slices use the existing Coulomb models. See [rendering limits](RENDERING_ENGINE.md).
+
 Every implemented screen calculates its stated model or explicitly shows source
 reference data. No missing engine is represented by successful fake output.
 See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
@@ -75,5 +81,6 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
 Public-demo mode is now implemented separately and container-tested with stricter
 preview/workload limits; it preserves the full local source. Railway activation
 is blocked by paid-upgrade requirements under the owner's free/trial-only budget.
-No public HTTPS deployment or external-connection validation is claimed. See
-`RAILWAY_DEPLOYMENT.md`; this does not complete the remaining 3.0 scientific roadmap.
+The Railway service has no public HTTPS deployment. The separate Cloudflare
+Pages browser edition is live. See [Railway](RAILWAY_DEPLOYMENT.md) and
+[Cloudflare Pages](CLOUDFLARE_PAGES.md) for their individual verification records.

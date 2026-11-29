@@ -1,5 +1,13 @@
 # Architecture · 3.0 alpha
 
+On the 4.0 development branch, data-only routes defer all Three.js assets. The
+viewer retains its existing WebGL2 lifecycle and owns display buffers. A bounded
+single-orbital worker transfers packed position/phase batches with acknowledgments.
+Cross-sections load independently. The coherent-drive module consumes existing
+spectroscopy results, while the historical experiments evaluate bounded
+analytical models in the browser. See [rendering](RENDERING_ENGINE.md) and
+[validation](SCIENTIFIC_VALIDATION.md).
+
 The original Pygame modules and launch remain intact. `run.py` serves the
 loopback-only standard-library HTTP API and compiled TypeScript/Three.js app.
 

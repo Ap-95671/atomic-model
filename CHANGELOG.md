@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.3 atomic evolution and optics increment
+
+- Add an E1-selected coherent drive with state populations, finite-pulse
+  transfer spectra, detuning, polarization and CSV/JSON exports.
+- Expand Journey Through the Atom to eight models and add adjustable
+  Rutherford Coulomb scattering and de Broglie ring-wave demonstrations.
+
 ## 3.2 rendering increment
 
 - Add seeded, progressive single-orbital clouds with up to one million samples,

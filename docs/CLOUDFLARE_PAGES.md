@@ -1,5 +1,10 @@
 # Cloudflare Pages browser demo
 
+The 4.0 development branch builds the same static target. Its dense rendering,
+coherent drive and historical experiments are independently testable with
+Playwright blocking `/api/**`. Check the live site's `build-info.json` for the
+actual production revision. See the [development report](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 ## Status
 
 **Live website: https://quantum-atom-lab-ap95671.pages.dev/**

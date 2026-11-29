@@ -1,5 +1,9 @@
 # Feature completeness audit — Quantum Atom Lab 3.0
 
+For the production baseline and subsequent development milestones, see the
+[4.0 roadmap](QUANTUM_LAB_4_ROADMAP.md) and
+[implementation status and remaining work](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 Audited starting point: `e240162`, fetched `feature/quantum-lab-2`; main remains
 `ff99a54`. PR #2 is open/unmerged. Clean starting tree. Follow-up branch:
 `codex/quantum-lab-3-foundations`, stacked on PR #2. No merge/rewrite authorized.

@@ -1,0 +1,5 @@
+#history-experiment { margin-block: 1rem; padding: clamp(1rem, 3vw, 1.75rem); border: 1px solid var(--border); border-radius: 10px; background: var(--panel); }
+.history-timeline { grid-template-columns: repeat(auto-fit, minmax(135px, 1fr)); }
+.history-experiment-figure { display: grid; gap: .6rem; margin: 1rem 0; justify-items: center; }
+.history-experiment-figure svg { width: min(100%, 28rem); }
+.history-experiment-figure figcaption { font-size: .85rem; }

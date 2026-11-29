@@ -1,5 +1,11 @@
 # Contributing
 
+4.0 science regressions run under `npm --prefix frontend run test:science`.
+For static browser validation set `QAL_STATIC_TEST=1` after building Pages.
+`QAL_TEST_BROWSER=webkit` or `firefox` selects a Playwright engine installed
+with `npx playwright install webkit firefox`. The default is installed Chrome.
+See [measured workflows](docs/PERFORMANCE_BENCHMARKS.md) for reproducible profiles.
+
 Use Python 3.14 and Node 24 with the existing NumPy/SciPy/TypeScript/Three.js
 stack. Install `requirements.txt`, optionally `requirements-computation.txt`,
 then `npm --prefix frontend ci` and build. Start with `python run.py`; preserve

@@ -10,6 +10,16 @@ Density slices match the analytical hydrogenic 1s density at the centre and
 corner of an offset oblique plane. The 2p₀ slice through its XY node is zero.
 The browser science script reports 5,524 scalar/array checks after these additions.
 
+Coherent drive adds 980 checks for resonant π/2π pulses, zero drive and
+forbidden coupling, detuning symmetry, bounded probabilities, conserved
+population and input limits. An independent fourth-order Runge–Kutta
+integration of the complex Schrödinger state agrees with the closed-form
+detuned probability within `10⁻⁹`. The E1 matrix elements and selection rules
+continue to use the existing cross-engine spectroscopy references. Rutherford
+scattering and the de Broglie ring add 40 checks for head-on and right-angle
+limits, Coulomb turning-point energy, trajectory endpoints, angular
+normalization, wavelength and phase closure.
+
 The historical 2.0 and 3.0 evidence below applies to the specific models and
 versions identified in each record. See [current development status](QUANTUM_LAB_4_IMPLEMENTATION.md).
 

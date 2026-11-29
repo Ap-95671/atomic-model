@@ -1,5 +1,10 @@
 # Experimental Python SDK · API version 1
 
+The 4.0 branch increments through the rendering and coherent-drive work use
+the browser controller and its TypeScript models. The installed Python SDK
+continues to expose the documented v1 interface and the underlying hydrogenic
+transition calculation. See the [implementation report](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 Distribution `quantum-atom-lab==3.0.0a1`; import `quantum_atom_lab`. Tested with
 Python 3.14.7. Core dependencies match `requirements.txt`; optional computation
 matches `requirements-computation.txt`. No server/browser/Pygame/PySCF import is

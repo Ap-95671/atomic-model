@@ -37,3 +37,7 @@ The reference visualizer documents radial CDF sampling and axis-aligned clipping
 | P0 | 4.0 validation | Document Chrome, Firefox and Safari coverage, dependency/toolchain state, scientific fixtures and performance under specified device conditions. Target approximately 60 FPS on capable hardware and 30 FPS or graceful degradation on lower-powered devices. Release and production changes require approval. |
 
 See [implementation status](QUANTUM_LAB_4_IMPLEMENTATION.md) for the work completed on this branch and remaining validation.
+
+The continuation notes cover [spatial propagation](QUANTUM_DYNAMICS.md),
+[molecular dynamics](MOLECULAR_DYNAMICS.md), [materials](MATERIALS_LAB.md),
+[AI for Science](AI_FOR_SCIENCE.md) and the [research workspace](RESEARCH_WORKSPACE.md).

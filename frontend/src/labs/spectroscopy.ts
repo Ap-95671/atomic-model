@@ -1,19 +1,17 @@
-import { LabSession, numberField, speciesField, speciesParams, assumptions } from './session';
+import { LabSession, speciesField, speciesParams, assumptions } from './session';
+import { mountTools, readRoute, rememberParameters, savedParameters } from '../app/route';
+import { type Transition, stateFields, polarizationField } from './spectroscopy-state';
+import { mountPhotonDrive } from './photon-drive';
 import { esc } from '../components/dom';
 import { csv, plotPng } from '../services/export';
 import { plot } from '../components/plot';
-interface Transition {
-  wavelength_nm:number; frequency_hz:number; delta_ev:number; kind:string;
-  allowed:boolean; dipole_squared_a0:number; model:string; selection_note:string; assumptions:string;
-}
 interface Series { name:string; limit_nm:number; note:string; model:string; lines:{upper_n:number;lower_n:number;wavelength_nm:number;delta_ev:number}[]; }
-const stateFields=(prefix:string,title:string,n:number,l:number)=>`<fieldset><legend>${title}</legend><div class="lab-field-grid">${numberField(prefix+'n','Principal n',n,1,8)}${numberField(prefix+'l','Angular l',l,0,3)}${numberField(prefix+'m','Magnetic mₗ',0,-3,3)}<label>Spin mₛ<select name="${prefix}spin"><option value="0.5">+½</option><option value="-0.5">−½</option></select></label></div></fieldset>`;
 function visibleSpectrum(wavelength:number){
   const visible=wavelength>=380 && wavelength<=750;
   return `<div class="visible-spectrum" role="img" aria-label="Approximate visible band from 380 to 750 nanometers; selected photon ${wavelength.toFixed(3)} nanometers ${visible?'inside this display band':'outside this display band'}"><div class="spectrum-band">${visible?`<span style="left:${100*(wavelength-380)/370}%"></span>`:''}</div><div class="spectrum-labels"><span>380 nm</span><span>Visible band · schematic display colors</span><span>750 nm</span></div></div><p class="lab-explanation">Selected photon: ${visible?'marker in the visible band':wavelength<380?'ultraviolet, outside the shown band':'infrared, outside the shown band'}. Display colors are a qualitative guide, not colorimetric spectral radiance.</p>`;
 }
-export function mountSpectroscopy(host:HTMLElement){
-  const session=new LabSession(host,'spectroscopy','Spectroscopy','Resolve photon energies and electric-dipole selection rules for hydrogen-like atoms.',`${speciesField}${stateFields('i_','Initial state',3,1)}${stateFields('f_','Final state',2,0)}<label>Dipole operator component<select name="polarization"><option value="all">All q components</option><option value="pi">π · q = 0</option><option value="sigma+">σ+ · q = +1</option><option value="sigma-">σ− · q = −1</option></select></label><label>Spectral series<select name="lower"><option value="1">Lyman · lower n = 1</option><option value="2" selected>Balmer · lower n = 2</option><option value="3">Paschen · lower n = 3</option></select></label>`);
+function mountSpectralLines(host:HTMLElement){
+  const session=new LabSession(host,'spectroscopy','Spectroscopy','Resolve photon energies and electric-dipole selection rules for hydrogen-like atoms.',`${speciesField}${stateFields('i_','Initial state',3,1)}${stateFields('f_','Final state',2,0)}${polarizationField(true)}<label>Spectral series<select name="lower"><option value="1">Lyman · lower n = 1</option><option value="2" selected>Balmer · lower n = 2</option><option value="3">Paschen · lower n = 3</option></select></label>`);
   const calculate=()=>{
     if(!session.form.reportValidity())return;
     const params=speciesParams(session.params());
@@ -26,4 +24,15 @@ export function mountSpectroscopy(host:HTMLElement){
   };
   session.form.onsubmit=e=>{e.preventDefault();calculate();};
   calculate();return session.dispose;
+}
+
+export function mountSpectroscopy(host: HTMLElement) {
+  const route=readRoute();
+  if(!route.has('tool')&&!route.has('session')){
+    const legacy=savedParameters('spectroscopy');
+    if(legacy)rememberParameters('spectroscopy',legacy);
+  }
+  host.innerHTML='<nav class="experiment-nav" aria-label="Spectroscopy and quantum optics"><button data-optics="lines">Spectral lines</button><button data-optics="drive">Coherent drive</button></nav><div data-optics-host></div>';
+  const target=host.querySelector<HTMLElement>('[data-optics-host]')!;
+  return mountTools(host,'optics',target,key=>key==='drive'?mountPhotonDrive(target):mountSpectralLines(target),'lines');
 }
