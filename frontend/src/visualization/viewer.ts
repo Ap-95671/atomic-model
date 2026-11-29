@@ -18,6 +18,7 @@ const palette = [
 // Reuse at most one released renderer instead of creating unbounded contexts.
 const idleRenderers:THREE.WebGLRenderer[]=[];
 export function disposeIdleRenderers(){for(const renderer of idleRenderers.splice(0)){renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();}}
+window.addEventListener('pagehide',event=>{if(!event.persisted)queueMicrotask(disposeIdleRenderers);});
 export class OrbitalViewer {
   renderer: THREE.WebGLRenderer;
   scene = new THREE.Scene();

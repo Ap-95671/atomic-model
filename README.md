@@ -88,6 +88,10 @@ reference configurations retain uncertainty labels. See the
 [scientific methods](docs/SCIENTIFIC_METHODS.md) and
 [research feature audit](docs/FEATURE_COMPLETENESS_AUDIT.md).
 
+The 4.0 development branch tracks its verified integration baseline and each
+increment in the [roadmap](docs/QUANTUM_LAB_4_ROADMAP.md) and
+[implementation report](docs/QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 The original Pygame simulator and Git history are preserved. Project licensing
 and a stable release remain separate owner decisions.
 

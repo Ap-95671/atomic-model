@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.1 development milestone
+
+- Load the WebGL viewer on demand. Direct data-only routes avoid Three.js and
+  WebGL initialization, and an obsolete renderer download cannot mount a view.
+- Split the Three.js core and WebGL modules without raising Vite’s chunk limit.
+- Label analytical and effective-model Atomic Explorer results explicitly.
+
 ## Railway deployment preparation (not publicly deployed)
 
 - Independent Linux Docker build, pinned Node/Python images and production deps.

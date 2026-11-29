@@ -4,4 +4,15 @@ const previewHeaders=Object.fromEntries(readFileSync(new URL('./pages/_headers',
 export default defineConfig({
   server: { proxy: { "/api": "http://127.0.0.1:8765" } },
   preview:{headers:previewHeaders},
+  build: {
+    rollupOptions: {
+      output: {
+        onlyExplicitManualChunks: true,
+        manualChunks(id) {
+          if (id.endsWith('/three/build/three.core.js')) return 'three-core';
+          if (id.endsWith('/three/build/three.module.js')) return 'three-webgl';
+        },
+      },
+    },
+  },
 });

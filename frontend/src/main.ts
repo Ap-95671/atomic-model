@@ -12,7 +12,7 @@ import { graph } from "./components/graph";
 import { modal, closeModal, initializeDialog } from "./components/dialog";
 import { api } from "./services/api";
 import { registerLazyLab, initializeNavigation } from "./app/navigation";
-import { OrbitalViewer,disposeIdleRenderers } from "./visualization/viewer";
+import type { OrbitalViewer } from "./visualization/viewer";
 import type { ElementData, Species, OrbitalData } from "./types";
 
 const names: Record<number, Record<number, string>> = {
@@ -56,7 +56,8 @@ let points = 5000,
 let activeZ = 1,
   activeA = 1,
   charge = 0;
-let viewer: OrbitalViewer;
+let viewer: OrbitalViewer | undefined;
+let atomicNavigation = 0;
 let requestId = 0,
   speciesId = 0;
 let controller: AbortController | null = null;
@@ -257,8 +258,8 @@ function showSpecies() {
       ? ` (${(atom.isotope.abundance * 100).toPrecision(4)}%).`
       : ".");
   $("model-badge").textContent = atom.one_electron
-    ? "ONE-ELECTRON MODEL"
-    : "HYDROGENIC APPROXIMATION";
+    ? "ANALYTICAL · ONE-ELECTRON COULOMB MODEL"
+    : "EFFECTIVE MODEL · HYDROGENIC Z_eff";
   $("zeff-field").hidden = atom.one_electron;
   overlayChoices.clear();
   const occupied = configurationAtom().electronic.occupancy.flatMap((s) =>
@@ -369,7 +370,7 @@ async function loadOrbital() {
     if (viewer) viewer.nodes.visible = showNodes;
     updateInspector();
     renderAnalysis();
-    if (viewer && overlayMode !== "single") await loadOverlay(id, controller.signal);
+    if (viewer && overlayMode !== "single") await loadOverlay(viewer, id, controller.signal);
     if(id===requestId)$("atomic-result-status").hidden=true;
   } catch (error) {
     if ((error as Error).name !== "AbortError" && id === requestId) {
@@ -383,7 +384,7 @@ async function loadOrbital() {
     if (id === requestId) $("loading").hidden = true;
   }
 }
-async function loadOverlay(id: number, signal: AbortSignal) {
+async function loadOverlay(viewer: OrbitalViewer, id: number, signal: AbortSignal) {
   const states = [
     ...(overlayMode === "subshell" ? subshellChoices : overlayChoices),
   ].map((s) => s.split(",").map(Number));
@@ -978,9 +979,22 @@ function rememberAtomic(){
  if(readRoute().get('lab')!=='atomic'||!atom)return;
  rememberParameters('atomic',{...Object.fromEntries(queryFor()),scope,prepared:prepared?JSON.stringify(prepared):"",cameraState:viewer?JSON.stringify(viewer.cameraState()):"",subshells:JSON.stringify([...subshellChoices]),exportScale:$<HTMLSelectElement>("export-scale").value,phase:String(phase),tab:activeTab,overlay:overlayMode,overlays:JSON.stringify([...overlayChoices]),axes:String($<HTMLInputElement>('axes').checked),nucleus:String($<HTMLInputElement>('nucleus').checked),opacity:$<HTMLInputElement>('opacity').value,rotate:String($<HTMLInputElement>('rotate').checked),camera:$<HTMLSelectElement>('camera-preset').value});
 }
-function navigateAtomic(active:boolean){
+async function navigateAtomic(active:boolean){
+ const navigation=++atomicNavigation;
  if(!active){controller?.abort();speciesController?.abort();++requestId;++speciesId;++energyRevision;return;}
  if(!atomicReady)return;
+ if(!viewer&&!$('viewport').querySelector('.webgl-fallback')){
+  $('loading').hidden=false;
+  try {
+   const {OrbitalViewer}=await import('./visualization/viewer');
+   if(navigation!==atomicNavigation)return;
+   viewer=new OrbitalViewer($('viewport'),particleInfo);
+  } catch(error){
+   if(navigation!==atomicNavigation)return;
+   const fallback=document.createElement('div');fallback.className='webgl-fallback';fallback.setAttribute('role','status');fallback.innerHTML='<strong>3D rendering is unavailable</strong><p>Enable WebGL2 / hardware acceleration and reload. Element configurations, state information and numerical analysis remain available below.</p>';$('viewport').append(fallback);
+   notify('3D rendering could not initialize. '+(error as Error).message);
+  }
+ }
  if(readRoute().get('lab')==='home'){
   scope='ground';n=1;l=0;m=0;spin=.5;basis='real';mode='cloud';overlayMode='single';phase=true;
   $<HTMLSelectElement>('overlay').value='single';
@@ -992,7 +1006,7 @@ function navigateAtomic(active:boolean){
   void selectSpecies(1,1,0);return;
  }
  const saved=savedParameters('atomic');
- if(!saved){if(!atom)void selectSpecies(1,1,0);return;}
+ if(!saved){if(!atom||!orbital)void selectSpecies(1,1,0);return;}
  const value=(key:string,fallback:number,min:number,max:number,integer=true)=>{const v=Number(saved[key]);return Number.isFinite(v)&&v>=min&&v<=max&&(!integer||Number.isInteger(v))?v:fallback;};
  scope=saved.scope==='prepared'?'prepared':saved.scope==='explore'||(!saved.scope&&saved.n!==undefined)?'explore':'ground';
  n=value('n',1,1,8);l=value('l',0,0,Math.min(n-1,3));m=value('m',0,-l,l);spin=saved.spin==='-0.5'?-.5:.5;
@@ -1017,16 +1031,6 @@ async function start() {
     $<HTMLInputElement>('points').max=String(runtime.atomic_max_points);$<HTMLInputElement>('points').value='5000';$('points-value').textContent='5k';
   }
   quantumControls();$<HTMLSelectElement>('quality').value=quality;$<HTMLInputElement>('points').value=String(points);$('points-value').textContent=`${points/1000}k`;
-  try {
-    viewer = new OrbitalViewer($("viewport"), particleInfo);
-  } catch (error) {
-    $("loading").hidden = true;
-    const fallback=document.createElement('div');fallback.className='webgl-fallback';fallback.setAttribute('role','status');fallback.innerHTML='<strong>3D rendering is unavailable</strong><p>Enable WebGL2 / hardware acceleration and reload. Element configurations, state information and numerical analysis remain available below.</p>';$('viewport').append(fallback);
-    notify(
-      "WebGL could not initialize. Enable hardware acceleration and reload. " +
-        (error as Error).message,
-    );
-  }
   try {
     elements = await api<ElementData[]>("/api/elements");
     atomicReady=true;initializeNavigation({guide:scienceGuide,atomic:navigateAtomic});
@@ -1071,5 +1075,8 @@ tabs.forEach((button, index) => {
   });
 });
 $("analysis-content").setAttribute("aria-labelledby", tabs[0].id);
-window.addEventListener("pagehide", () => { controller?.abort(); speciesController?.abort(); viewer?.dispose(); queueMicrotask(disposeIdleRenderers); });
+window.addEventListener("pagehide", event => {
+  if(event.persisted)return;
+  ++atomicNavigation;controller?.abort();speciesController?.abort();viewer?.dispose();
+});
 void start();

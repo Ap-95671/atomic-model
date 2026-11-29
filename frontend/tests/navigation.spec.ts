@@ -1,4 +1,39 @@
 import {test,expect} from '@playwright/test';
+
+test('data-only startup defers Three.js and an obsolete import cannot mount a hidden viewer',async({page})=>{
+ const rendererAssets:string[]=[];
+ const speciesCalls:string[]=[];
+ page.on('request',request=>{
+  const path=new URL(request.url()).pathname;
+  if(/\/(?:viewer|three-core|three-webgl)-[^/]+\.js$/.test(path))rendererAssets.push(path);
+  if(path==='/api/species')speciesCalls.push(request.url());
+ });
+ await page.goto('/#lab=periodic');
+ await expect(page.locator('#periodic-page-grid button')).toHaveCount(118);
+ expect(rendererAssets).toEqual([]);
+ await expect(page.locator('#viewport canvas')).toHaveCount(0);
+
+ let release!:()=>void;
+ const paused=new Promise<void>(resolve=>{release=resolve;});
+ await page.route('**/assets/viewer-*.js',async route=>{await paused;await route.continue();});
+ const requested=page.waitForRequest('**/assets/viewer-*.js');
+ await page.getByRole('button',{name:'Atomic Explorer',exact:true}).click();
+ await requested;
+ await page.getByRole('button',{name:'Periodic Table',exact:true}).click();
+ const downloaded=page.waitForEvent('requestfinished',request=>/\/viewer-[^/]+\.js$/.test(new URL(request.url()).pathname));
+ release();
+ await downloaded;
+ await expect(page.locator('#viewport canvas')).toHaveCount(0);
+ expect(speciesCalls).toEqual([]);
+
+ await page.getByRole('button',{name:'Atomic Explorer',exact:true}).click();
+ await expect(page.locator('#viewport canvas')).toBeVisible();
+ await expect(page.locator('#scale-readout')).toContainText('r₉₉.₉');
+ await expect(page.locator('#orbital-title')).toHaveText('1s');
+ await expect(page.locator('#model-badge')).toContainText('ANALYTICAL');
+ expect(speciesCalls).toHaveLength(1);
+});
+
 const routes:[string,string,string?,string?][]=[
  ['molecular','Molecular Lab','lcao'],['molecular','Molecular Lab','diagrams'],['molecular','Molecular Lab','geometry'],['molecular','Molecular Lab','vibrations'],['molecular','Molecular Lab','structures'],
  ['dynamics','Quantum Dynamics','two'],['dynamics','Quantum Dynamics','general'],['dynamics','Quantum Dynamics','atomic'],

@@ -1,0 +1,35 @@
+# Quantum Atom Lab performance benchmarks
+
+## Deferred WebGL startup
+
+The baseline `d8d1a64` and 3.1 static browser artifacts were served from separate
+loopback roots with Python's uncompressed HTTP server. Five fresh headless
+Chrome 157.0.8103.79 contexts per build, at 1440 × 1000, on an Apple M4 MacBook
+Air with 16 GB RAM and macOS 27.2.1. Each context opened Periodic Explorer,
+entered Atomic Explorer, and switched between the two ten more times. Browser
+launch is outside the timings. Timings include Playwright waits and UI events.
+
+| Median measurement | Baseline | 3.1 |
+| --- | ---: | ---: |
+| Periodic Explorer heading ready | 128 ms | 102 ms |
+| JavaScript loaded by Periodic Explorer, uncompressed | 682,289 B | 136,367 B |
+| Post-GC JS heap on Periodic Explorer | 3.40 MiB | 1.96 MiB |
+| Atomic canvases allocated on Periodic Explorer | 1 | 0 |
+| First entry into Atomic Explorer from Periodic Explorer | 128 ms | 135 ms |
+| Warm return into Atomic Explorer, 50 observations | 49.3 ms | 49.4 ms |
+| Post-GC heap delta over ten revisits | +0.61 MiB | +0.66 MiB |
+
+The first entry into 3D pays the deferred download and initialization cost.
+Starting on a data-only route saves the cost of the viewer. Post-GC values
+cover V8 heap, with GPU and total browser memory outside this measurement.
+The ten-revisit profile does not establish a long-run memory bound or FPS.
+
+Vite 7.3.7 reports a 629.23 kB static entry chunk (170.86 kB gzip) at baseline
+and an 83.31 kB entry chunk (29.09 kB gzip) at 3.1. The corresponding local
+figures are 630.02 kB (171.18 kB gzip) and 84.10 kB (29.42 kB gzip). The largest
+new chunk is the deferred 339.90 kB Three.js WebGL renderer (85.78 kB gzip).
+The complete static artifact grows from 3,890,571 to 3,894,687 bytes because
+of chunk boundaries and import metadata.
+
+Reproduce with `node scripts/profile_lazy_renderer.mjs BASE_URL OUTPUT_JSON`
+after serving either static build on loopback.

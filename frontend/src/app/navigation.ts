@@ -52,5 +52,5 @@ export function initializeNavigation(actions:{guide:()=>void;atomic?:(active:boo
  // edits emit hashchange; pushState calls above mount explicitly, exactly once.
  window.addEventListener('hashchange',restore);
  restore();
- window.addEventListener('pagehide',()=>{cleanup?.();cleanup=undefined;},{once:true});
+ window.addEventListener('pagehide',event=>{if(!event.persisted){cleanup?.();cleanup=undefined;}});
 }
