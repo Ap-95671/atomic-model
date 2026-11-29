@@ -121,6 +121,7 @@ export class OrbitalViewer {
       if(this.nucleus.visible&&hits[0])this.onParticle(hits[0].object.userData.type);
     };
     this.renderer.domElement.addEventListener('pointerdown',this.onPointerDown);
+    this.renderer.domElement.addEventListener('webglcontextrestored',this.invalidate);
     this.renderer.domElement.addEventListener('click',this.onClick);
     this.onKey = (e) => {
       if (
@@ -730,6 +731,7 @@ export class OrbitalViewer {
     this.clear(this.nodes);
     this.clear(this.axes);
     this.renderer.domElement.removeEventListener('pointerdown',this.onPointerDown);
+    this.renderer.domElement.removeEventListener('webglcontextrestored',this.invalidate);
     this.renderer.domElement.removeEventListener('click',this.onClick);
     this.renderer.domElement.remove();this.container.classList.remove('interacting');
     this.renderer.renderLists.dispose();this.renderer.info.reset();

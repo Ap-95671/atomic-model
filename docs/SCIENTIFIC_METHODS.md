@@ -1,5 +1,17 @@
 # Scientific methods
 
+## Driven optical Bloch model
+
+When relaxation or dephasing is supplied, a symmetric split step combines a
+coherent Bloch-vector rotation with exact zero-temperature amplitude damping
+and pure dephasing. The transverse rate is `Γ₂ = Γ₁/2 + Γφ` and the plotted
+upper-state relaxation rate is `Γ₁Pₑ`. The separate steady-state scan assumes
+a continuously driven transition with nonzero population decay and reports
+power-broadened FWHM in GHz. The ionization threshold uses the prepared
+hydrogenic level binding energy. It is a kinematic threshold comparison.
+See [independent validation](SCIENTIFIC_VALIDATION.md) and the
+[rotating-wave model](https://ocw.mit.edu/courses/5-61-physical-chemistry-fall-2017/23f23a23487b97c09aaf468f478987c9_MIT5_61F17_lec36.pdf).
+
 ## Two-state coherent photon drive
 
 The coherent drive reuses the selected hydrogenic transition and its E1 matrix

@@ -1,5 +1,13 @@
 # Supported scope and remaining work · 3.0 alpha
 
+The [3.4 continuation](QUANTUM_LAB_4_CONTINUATION.md) adds configurable finite
+grids and bounded browser or local jobs. Crank–Nicolson is restricted to 1D
+hard walls. FFTs use finite periodic domains with optional absorbing layers.
+An absorber may reflect, and regional probabilities need separation before
+interpretation. WebGL volume opacity visualizes sampled relative density.
+Optical relaxation and dephasing rates are phenomenological. The ionization
+threshold comparison leaves continuum dynamics open.
+
 The [4.0 development report](QUANTUM_LAB_4_IMPLEMENTATION.md) describes newer
 branch work. The coherent-drive experiment is a closed two-state model and
 omits spontaneous decay, fluorescence and ionization. Historical scattering

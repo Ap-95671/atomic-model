@@ -1,5 +1,9 @@
 # Feature completeness audit — Quantum Atom Lab 3.0
 
+The [3.4 continuation report](QUANTUM_LAB_4_CONTINUATION.md) tracks browser 1D/2D
+and local 3D numerical propagation, bounded density volumes and the driven
+optical Bloch model. The earlier audit below records its original checkpoints.
+
 For the production baseline and subsequent development milestones, see the
 [4.0 roadmap](QUANTUM_LAB_4_ROADMAP.md) and
 [implementation status and remaining work](QUANTUM_LAB_4_IMPLEMENTATION.md).

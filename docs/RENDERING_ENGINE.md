@@ -51,5 +51,18 @@ hydrogenic approximations.
 Transparent PNG background applies to the image area below the labeled header.
 Existing 1×/2× bounded exports are available, with clipping and cloud seed in
 the header when applicable. Styling, clipping and seed settings restore from
-the orbital route. WebGPU, volume ray marching, arbitrary coherent superposition
-in this viewport, cinematic paths and animation export remain future work.
+the orbital route.
+
+Density volume samples a 49³ cell-centered Coulomb cube in a browser worker.
+The volume renderer uses a linearly filtered R8 texture normalized to the
+sampled peak, and 40, 72 or 112 ray samples. Arbitrary clipping and the relative
+density threshold update shader uniforms. The physical peak and clipping offset
+accompany the view. Opacity is a display mapping. The separate numerical slice
+evaluates the wavefunction directly. Turning off the volume restores the cloud
+or mesh and releases the texture. The same renderer can show the final density
+cube from the local 3D propagation job.
+
+Supported browsers export a four-second orbital viewport recording at up to
+24 frames per second using MediaRecorder. It is cancelled when its orbital or
+route is superseded. WebGPU, arbitrary coherent superpositions in Atomic
+Explorer, phase-resolved volumes and cinematic camera paths remain pending.

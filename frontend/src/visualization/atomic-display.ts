@@ -1,6 +1,8 @@
 import type { OrbitalData } from '../types';
 import type { OrbitalSampleState } from '../static/orbital-sampling';
 import type { OrbitalViewer } from './viewer';
+import type { densityVolume } from './density-volume';
+import { download } from '../services/export';
 
 export const atomicDisplayMarkup = `<details id="atomic-display" class="atomic-display" hidden>
   <summary>Particle styling &amp; clipping</summary>
@@ -13,7 +15,11 @@ export const atomicDisplayMarkup = `<details id="atomic-display" class="atomic-d
   <div data-clip-offset hidden><label for="atomic-clip-offset">Plane offset</label><output for="atomic-clip-offset" name="clipDistance">0 a₀</output><input id="atomic-clip-offset" name="offset" type="range" min="-100" max="100" step="1" value="0"></div>
   <div data-clip-custom hidden><label>Normal azimuth / °<input name="azimuth" type="range" min="-180" max="180" step="1" value="45"></label><label>Normal elevation / °<input name="elevation" type="range" min="-90" max="90" step="1" value="30"></label></div>
   <div data-slice-control hidden><label class="slice-toggle">Density cross-section<input name="slice" type="checkbox"></label></div>
+  <label class="slice-toggle" data-volume-choice>Density volume<input name="volume" type="checkbox"></label>
+  <div data-volume-options hidden><label>Volume threshold / % of peak<input name="volumeThreshold" type="range" min="0" max="25" step=".25" value="1.5"></label>
+  <label>Volume ray samples<select name="volumeSamples"><option value="40">40 · low</option><option value="72" selected>72</option><option value="112">112 · high</option></select></label><p data-volume-state role="status" class="subtle"></p></div>
   <label class="slice-toggle">Transparent PNG background<input name="transparentPng" type="checkbox"></label>
+  <button type="button" data-capture-motion hidden>Export 4-second animation</button><p data-motion-status role="status" hidden></p>
   <p data-cloud-progress class="subtle" role="status" hidden></p>
 </details>`;
 
@@ -33,11 +39,19 @@ export class AtomicDisplay {
   private captionBase = '';
   private loaded = 0;
   private capacity = 0;
+  private volume?: ReturnType<typeof densityVolume>;
+  private volumeAbort?: AbortController;
+  private volumeUnavailable = false;
+  private volumePlane: [number,number,number,number] = [0,0,0,-1];
+  private recording?: AbortController;
 
   constructor(private root: HTMLElement, private viewer: OrbitalViewer, private caption: HTMLElement, private figure: HTMLElement, private remember: () => void) {
     this.fields = Object.fromEntries([...root.querySelectorAll<HTMLInputElement | HTMLSelectElement>('input, select')].map(field => [field.name, field]));
     this.defaults = this.values();
     this.progress = root.querySelector('[data-cloud-progress]')!;
+    const motion=root.querySelector<HTMLButtonElement>('[data-capture-motion]')!;
+    motion.hidden=typeof MediaRecorder==='undefined'||typeof HTMLCanvasElement.prototype.captureStream!=='function';
+    motion.onclick=()=>void this.captureMotion(motion);
     root.hidden = false;
     root.addEventListener('input', event => {
       const { name } = event.target as HTMLInputElement;
@@ -80,6 +94,8 @@ export class AtomicDisplay {
   }
 
   clear() {
+    this.recording?.abort();
+    this.releaseVolume();
     if (this.loaded) this.caption.textContent = this.captionBase;
     this.stop();
     this.current = undefined;
@@ -91,10 +107,28 @@ export class AtomicDisplay {
     const { cloudSeed, clip, azimuth, elevation } = this.fields;
     const distance = this.root.querySelector<HTMLOutputElement>('[name="clipDistance"]')!.value;
     const plane = clip.value === 'custom' ? `${azimuth.value}° az / ${elevation.value}° el` : clip.value;
-    return (this.loaded ? ` · cloud seed ${cloudSeed.value}` : '') + (clip.value !== 'off' ? ` · clip ${plane} at ${distance}` : '');
+    return (this.volume ? ` · 49³ density volume, threshold ${this.fields.volumeThreshold.value}%` : this.loaded ? ` · cloud seed ${cloudSeed.value}` : '') + (clip.value !== 'off' ? ` · clip ${plane} at ${distance}` : '');
   }
 
   get transparentPng() { return (this.fields.transparentPng as HTMLInputElement).checked; }
+
+  private async captureMotion(button: HTMLButtonElement) {
+    if(!this.current||this.recording)return;
+    const owner=new AbortController();this.recording=owner;button.disabled=true;
+    const status=this.root.querySelector<HTMLElement>('[data-motion-status]')!;
+    status.hidden=false;status.textContent='Recording the orbital viewport…';
+    this.viewer.rotation=true;this.viewer.invalidate();
+    try{
+      const {captureCanvas}=await import('./canvas-recorder');
+      const {video,extension}=await captureCanvas(this.viewer.renderer.domElement,owner.signal);
+      if(!owner.signal.aborted){download('qal-orbital.'+extension,video,video.type);status.textContent='Animation exported.';}
+    }catch(error){
+      status.textContent=owner.signal.aborted?'Animation cancelled.':(error as Error).message;
+    }finally{
+      this.recording=undefined;button.disabled=false;
+      this.viewer.rotation=(document.getElementById('rotate') as HTMLInputElement).checked;this.viewer.invalidate();
+    }
+  }
 
   private stop() {
     clearTimeout(this.timer);
@@ -106,7 +140,7 @@ export class AtomicDisplay {
   }
 
   private updateCaption() {
-    if (!this.loaded) return;
+    if (this.volume || !this.loaded) return;
     const shown = Math.min(this.loaded, Math.ceil(this.capacity * Number(this.fields.fraction.value)));
     const sampleText = this.fields.cloudCount.value === 'auto' ? `Up to ${shown.toLocaleString()} probability samples · adaptive display` : `${shown.toLocaleString()} displayed probability samples`;
     this.caption.textContent = `${sampleText} · seed ${this.fields.cloudSeed.value} · repeated position measurements.`;
@@ -114,7 +148,7 @@ export class AtomicDisplay {
 
   private applyStyle() {
     const { cloudCount, fraction, pointSize, brightness, clip, offset, azimuth, elevation } = this.fields;
-    cloudCount.disabled = !this.current?.allowDense;
+    cloudCount.disabled = !this.current?.allowDense || (this.fields.volume as HTMLInputElement).checked;
     const dense = !cloudCount.disabled && cloudCount.value !== 'standard';
     for (const field of this.root.querySelectorAll<HTMLElement>('[data-cloud-detail]')) field.hidden = !dense;
     this.root.querySelector<HTMLElement>('[data-clip-offset]')!.hidden = clip.value === 'off';
@@ -130,6 +164,65 @@ export class AtomicDisplay {
     this.viewer.setPointStyle(Number(pointSize.value), Number(brightness.value), Number(fraction.value), cloudCount.value === 'auto');
     this.updateCaption();
     this.updateSlice(normal, distance);
+    this.updateVolume(normal,distance);
+  }
+
+  private releaseVolume() {
+    this.volumeAbort?.abort();this.volumeAbort=undefined;
+    if(this.volume){
+      this.viewer.scene.remove(this.volume.mesh);this.volume.dispose();this.volume=undefined;
+      document.getElementById('legend')!.hidden=false;
+      this.viewer.orbitals.visible=true;this.caption.textContent=this.captionBase;this.updateCaption();this.viewer.invalidate();
+    }
+    this.volumeUnavailable=false;
+  }
+
+  private updateVolume(normal: [number,number,number] | undefined, distance: number) {
+    const current=this.current;
+    const enabled=current?.allowSlice && (this.fields.volume as HTMLInputElement).checked;
+    this.root.querySelector<HTMLElement>('[data-volume-choice]')!.hidden=!current?.allowSlice;
+    this.root.querySelector<HTMLElement>('[data-volume-options]')!.hidden=!enabled;
+    if(!enabled){this.releaseVolume();return;}
+    this.volumePlane=normal?[...normal,distance/(2*current.data.extent_a0)]:[0,0,0,-1];
+    const style=()=>{
+      if(!this.volume)return;
+      this.volume.uniforms.plane.value.set(...this.volumePlane);
+      this.volume.uniforms.threshold.value=Number(this.fields.volumeThreshold.value)/100;
+      this.volume.uniforms.samples.value=Number(this.fields.volumeSamples.value);
+      this.viewer.invalidate();
+    };
+    if(this.volume){style();return;}
+    if(this.volumeAbort||this.volumeUnavailable)return;
+    const owner=new AbortController();this.volumeAbort=owner;
+    const status=this.root.querySelector('[data-volume-state]')!;
+    status.textContent='Sampling the 49³ Coulomb density grid…';
+    const sample=new Promise<Float32Array>((resolve,reject)=>{
+      const worker=new Worker(new URL('../science/orbital-volume.worker.ts',import.meta.url),{type:'module'});
+      const cleanup=()=>{worker.terminate();clearTimeout(timer);owner.signal.removeEventListener('abort',cancel);};
+      const cancel=()=>{cleanup();reject(new DOMException('Cancelled','AbortError'));};
+      const fail=(message:string)=>{cleanup();reject(new Error(message));};
+      const timer=setTimeout(()=>fail('The volume calculation exceeded its deadline.'),8000);
+      owner.signal.addEventListener('abort',cancel,{once:true});
+      worker.onerror=()=>fail('The volume worker could not start.');
+      worker.onmessage=({data})=>{
+        if(data.error){fail(data.error);return;}
+        cleanup();resolve(data.values);
+      };
+      worker.postMessage({state:current.state,extentA0:current.data.extent_a0,lengthScale:current.data.length_scale_a0});
+    });
+    void Promise.all([sample,import('./density-volume')]).then(([values,renderer])=>{
+      if(owner.signal.aborted||this.volumeAbort!==owner)return;
+      this.volume=renderer.densityVolume(values,49);
+      this.viewer.scene.add(this.volume.mesh);this.viewer.orbitals.visible=false;
+      document.getElementById('legend')!.hidden=true;
+      this.caption.textContent='49³ probability density grid · relative opacity · 8-bit volume texture.';
+      status.textContent=`Sampled peak ${this.volume.peak.toPrecision(4)} a₀⁻³`;
+      style();
+    }).catch(()=>{
+      if(owner.signal.aborted||this.volumeAbort!==owner)return;
+      this.volumeUnavailable=true;
+      status.textContent='The volume could not be generated. The existing orbital view remains available.';
+    }).finally(()=>{if(this.volumeAbort===owner)this.volumeAbort=undefined;});
   }
 
   private updateSlice(normal: [number, number, number] | undefined, distance: number) {

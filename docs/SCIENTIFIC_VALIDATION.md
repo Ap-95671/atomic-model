@@ -1,5 +1,26 @@
 # Scientific validation — Quantum Lab 2 milestones
 
+## Numerical propagation and open-system optics continuation
+
+- Browser TDSE checks cover the analytical complex free Gaussian in 1D and as
+  a separable 2D product, the hard-wall ground-state phase, a Crank–Nicolson
+  comparison with the free reference, oscillator time-step refinement, a
+  driven momentum mean, absorbing norm loss and barrier transmission against
+  a bandwidth-weighted stationary reference. Double slits are checked for
+  nonzero reflected and transmitted populations and transverse symmetry.
+- Local 3D tests compare three-component momentum and position with a
+  separable Gaussian and compare the complex plane with an analytical
+  solution. They verify harmonic phase convergence, absorption, output
+  limits and the cancellable job path without the optional PySCF dependency.
+- The optical Bloch integrator composes an exact coherent rotation with exact
+  Markovian damping in symmetric order. Independent RK4 agrees in the detuned
+  population and coherence reference within `10⁻⁵`. The suite also checks
+  exponential population decay, density-matrix positivity, and the weak-drive
+  and half-maximum linewidth limits.
+- The Coulomb volume grid matches analytical 1s physical-density samples and
+  a zero-density 2p₀ nodal plane. Chromium exercises actual texture lifetimes,
+  draw changes under thresholds and restoration of an idle lost context.
+
 ## 4.0 development record
 
 Browser cloud sampling uses the same normalized Coulomb radial and angular

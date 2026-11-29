@@ -51,3 +51,13 @@ test('atomic evolution includes Coulomb scattering and the matter-wave seam', as
   await page.reload();
   await expect(page.getByRole('heading', { name: 'de Broglie standing wave' })).toBeVisible();
 });
+
+test('Markovian relaxation shows coherence, steady-state linewidth and the prepared ionization threshold',async({page})=>{
+  await page.goto('/#lab=spectroscopy&tool=drive');
+  await page.locator('[name=gamma1]').fill('1.2');
+  await page.locator('[name=gammaPhi]').fill('.1');
+  await page.getByRole('button',{name:'Calculate',exact:true}).click();
+  await expect(page.getByRole('img',{name:/Optical Bloch dynamics/})).toBeVisible();
+  await expect(page.getByText(/Steady-state FWHM/)).toBeVisible();
+  await expect(page.getByText(/Prepared-state ionization threshold 13.598/)).toBeVisible();
+});
