@@ -336,3 +336,12 @@ body.presenting .viewport-caption { bottom:12px; }
  .comparison-viewport { height:540px; }
  .comparison-pane > span { top:156px; font-size:10px; }
 }
+.atomic-display { margin-block: .65rem; }
+.atomic-display summary { cursor: pointer; font-size: .85rem; }
+.atomic-display label { display: grid; gap: .2rem; margin-block-start: .5rem; font-size: .76rem; }
+.atomic-display input, .atomic-display select { width: 100%; min-width: 0; }
+.atomic-display .slice-toggle { display: flex; justify-content: space-between; align-items: center; }
+.atomic-display .slice-toggle input { flex: 0 0 27px; width: 27px; }
+.atomic-slice { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0; padding: 1rem; border-bottom: 1px solid var(--border); }
+.atomic-slice canvas { width: min(100%, 12rem); height: auto; aspect-ratio: 1; }
+.atomic-slice figcaption { flex: 1 1 14rem; font-size: .8rem; }

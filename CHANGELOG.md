@@ -1,5 +1,12 @@
 # Changelog
 
+## 3.2 rendering increment
+
+- Add seeded, progressive single-orbital clouds with up to one million samples,
+  reusable GPU buffers, adaptive density and independent particle styling.
+- Add physical clipping planes, probability density cross-sections, and labeled
+  transparent PNG export in Atomic Explorer.
+
 ## 3.1 development milestone
 
 - Load the WebGL viewer on demand. Direct data-only routes avoid Three.js and

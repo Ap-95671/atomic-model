@@ -29,6 +29,17 @@ test('static build performs real s/p/d/f calculations, camera actions and labele
  const canvas=page.locator('#viewport canvas'),box=(await canvas.boundingBox())!;await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+box.width*.6,box.y+box.height*.6,{steps:5});await page.mouse.up();await page.mouse.wheel(0,-200);
  const download=page.waitForEvent('download');await page.locator('#export').click();expect(await(await download).failure()).toBeNull();expect(calls).toEqual([]);
 });
+test('the static renderer supports a seeded million-point cloud and restores the standard preview',async({page})=>{
+ await page.getByText('Particle styling & clipping',{exact:true}).click();
+ await page.getByLabel('Cloud samples').selectOption('1000000');
+ await expect(page.locator('[data-cloud-progress]')).toHaveText('1,000,000 samples ready.');
+ await expect(page.locator('#viewport-caption')).toContainText('1,000,000 displayed probability samples');
+ await page.getByLabel('Visible sample fraction').fill('0.05');
+ await expect(page.locator('#viewport-caption')).toContainText('50,000 displayed probability samples');
+ await page.getByLabel('Cloud samples').selectOption('standard');
+ await expect(page.locator('#viewport-caption')).toContainText('5,000 probability samples');
+ await expect(page.locator('#loading')).toBeHidden();
+});
 test('elements, isotopes, ions and atomic URL state work without an API',async({page})=>{
  await page.locator('#isotope').selectOption('2');await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#neutron-info')).toContainText('1');
  await page.locator('#open-table').click();await page.getByRole('dialog').getByLabel('Search elements',{exact:true}).fill('Iron');await page.getByRole('button',{name:/Fe.*Iron/}).click();await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#element-name')).toHaveText('Iron');

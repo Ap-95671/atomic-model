@@ -72,6 +72,10 @@ successful local build alone is not proof of deployment.
   with common-scale or independently fitted clouds and amplitude surfaces.
 - **Presentation and export:** camera presets, rotation controls, display quality,
   fullscreen and bounded 1×/2× PNG exports across the 3D laboratories.
+- **Development branch orbital rendering:** generate seeded clouds up to one
+  million points, clip orbitals on a physical plane, inspect a density slice,
+  and export a labeled PNG with a transparent visualization background.
+  [Rendering methods and limits](docs/RENDERING_ENGINE.md)
 - **A consistent workspace:** light/dark themes, responsive controls, Ctrl/Cmd+K
   command search, guided activities, local experiment presets and shareable URLs
   that restore applicable selections, cameras and display settings.

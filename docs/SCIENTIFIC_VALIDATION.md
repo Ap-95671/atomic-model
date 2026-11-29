@@ -1,5 +1,18 @@
 # Scientific validation — Quantum Lab 2 milestones
 
+## 4.0 development record
+
+Browser cloud sampling uses the same normalized Coulomb radial and angular
+functions as the existing parity suite. Added seeded duplicate-sample checks,
+100,000-sample runs for the 1s radial first and second moments, 1s inversion
+symmetry, real 2pₓ and complex 2p angular moments, and phase conventions.
+Density slices match the analytical hydrogenic 1s density at the centre and
+corner of an offset oblique plane. The 2p₀ slice through its XY node is zero.
+The browser science script reports 5,524 scalar/array checks after these additions.
+
+The historical 2.0 and 3.0 evidence below applies to the specific models and
+versions identified in each record. See [current development status](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 The original 2.0 record below is preserved. Current 3.0 alpha additions and
 independent numerical evidence are in [3.0 validation](QUANTUM_LAB_3_VALIDATION.md);
 [current limitations](LIMITATIONS.md) and the [feature audit](FEATURE_COMPLETENESS_AUDIT.md)

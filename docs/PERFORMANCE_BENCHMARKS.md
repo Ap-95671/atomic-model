@@ -33,3 +33,24 @@ of chunk boundaries and import metadata.
 
 Reproduce with `node scripts/profile_lazy_renderer.mjs BASE_URL OUTPUT_JSON`
 after serving either static build on loopback.
+
+## High-density orbital clouds
+
+Chrome 157 on the same Mac reported `ANGLE Metal Renderer: Apple M4`. A static
+loopback build rendered hydrogen 1s at 1440 × 1000 with the full selected cloud
+and auto-rotate. Three runs at each size measured wall time from the preset
+change to worker completion, including browser automation and rendering, then
+observed 1.5 seconds of `requestAnimationFrame` intervals.
+
+| Points | Worker-ready wall time, three runs | Frame callback rate, three runs | 95th percentile frame interval |
+| --- | --- | --- | ---: |
+| 100,000 | 45 / 93 / 40 ms | 60.0 / 60.0 / 60.0 s⁻¹ | 16.8 ms |
+| 1,000,000 | 205 / 335 / 306 ms | 42.2 / 45.5 / 40.0 s⁻¹ | 33.4 ms |
+
+These are browser callbacks for one state and device. Lower-powered-device
+frame pacing, total GPU memory and sustained thermal behavior are unmeasured.
+The Chrome integration test instruments the actual WebGL calls to verify two
+large allocations for one 100,000-point cloud and zero further large
+allocations during styling, phase switching, rotation and clipping.
+
+Run `node scripts/profile_orbital_cloud.mjs BASE_URL OUTPUT_JSON` to reproduce.
