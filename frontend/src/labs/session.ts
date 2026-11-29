@@ -10,6 +10,7 @@ export class LabSession {
   private jobs=new JobClient();
   private revision=0;
   private closed=false;
+  private browserCalculation=false;
   private original: Record<string,string>={};
   private media=matchMedia('(max-width:760px)');
   private responsive=()=>{const details=this.host.querySelector<HTMLDetailsElement>('.lab-settings');if(details)details.open=!this.media.matches;};
@@ -61,32 +62,45 @@ export class LabSession {
   private remember(){rememberParameters(this.key,Object.fromEntries(this.inputs().map(el=>[el.name,el.value])));}
   invalidate(){
     this.remember();queueMicrotask(()=>{if(!this.closed)this.remember();});
-    this.controller?.abort(); void this.jobs.cancel().catch(()=>{}); ++this.revision;
+    this.controller?.abort(); this.browserCalculation=false; void this.jobs.cancel().catch(()=>{}); ++this.revision;
     this.status.setAttribute('role','status');
     this.status.textContent='Parameters changed. Calculate to update the results.';
     this.host.querySelector<HTMLElement>('[data-cancel]')!.hidden=true;
     this.result.hidden=true;
     this.host.querySelector('.lab-results')?.setAttribute('aria-busy','false');
   }
-  async run<T>(path: string, render: (data:T)=>void){
+  async run<T>(source: string | ((signal: AbortSignal, report: (message: string) => void) => Promise<T>), render: (data:T)=>void){
     void this.jobs.cancel().catch(()=>{}); this.controller?.abort(); this.controller=new AbortController();const id=++this.revision;
+    const browser=typeof source!=='string';this.browserCalculation=browser;
+    this.host.querySelector<HTMLElement>('[data-cancel]')!.hidden=!browser;
     this.remember();this.result.hidden=true;
     this.status.setAttribute('role','status');this.status.textContent='Calculating…';
     this.host.querySelector('.lab-results')?.setAttribute('aria-busy','true');
     try {
-      const data=await api<T>(path,this.controller.signal);
+      const data=browser ? await source(this.controller.signal,message=>{
+        if(!this.closed&&id===this.revision)this.status.textContent=message;
+      }) : await api<T>(source,this.controller.signal);
       if(this.closed || id!==this.revision)return;
       render(data);
-      if(runtime.static_demo){const provenance=(data as {_provenance?:{kind:string;note?:string}})._provenance;const note=document.createElement('p');note.className='execution-note';note.textContent=provenance?.kind==='precomputed'?'PRECOMPUTED / SOURCE DATA · '+(provenance.note??'Recorded parameters and limitations apply.'):provenance?.kind==='reference'?'REFERENCE SCHEME · qualitative, no numerical molecular energies.':provenance?'BROWSER CALCULATION · '+provenance.kind:'BROWSER REFERENCE DATA';this.result.prepend(note);}
+      if(runtime.static_demo&&!browser){const provenance=(data as {_provenance?:{kind:string;note?:string}})._provenance;const note=document.createElement('p');note.className='execution-note';note.textContent=provenance?.kind==='precomputed'?'PRECOMPUTED / SOURCE DATA · '+(provenance.note??'Recorded parameters and limitations apply.'):provenance?.kind==='reference'?'REFERENCE SCHEME · qualitative, no numerical molecular energies.':provenance?'BROWSER CALCULATION · '+provenance.kind:'BROWSER REFERENCE DATA';this.result.prepend(note);}
       this.result.hidden=false;this.status.textContent=runtime.static_demo?'Browser result ready.':'Calculation complete.';
     } catch(error){
       if(this.closed || id!==this.revision || (error as Error).name==='AbortError')return;
+      if(browser)this.result.hidden=true;
       if(runtime.static_demo&&/Requires the advanced local/.test((error as Error).message)){this.result.innerHTML='<div class="result-heading"><h2>Local Python engine required</h2><p>This solver is unavailable in the browser demonstration. No calculation was performed.</p><p><a href="/demo-guide.html" target="_blank" rel="noreferrer">Supported experiments and local setup</a></p></div>';this.result.hidden=false;this.status.textContent='Unavailable in browser mode.';}else{this.status.setAttribute('role','alert');this.status.textContent=`Calculation failed: ${(error as Error).message}. Use Calculate to retry.`;}
     } finally {
-      if(!this.closed && id===this.revision)this.host.querySelector('.lab-results')?.setAttribute('aria-busy','false');
+      if(!this.closed && id===this.revision){
+        this.browserCalculation=false;
+        this.host.querySelector<HTMLElement>('[data-cancel]')!.hidden=true;
+        this.host.querySelector('.lab-results')?.setAttribute('aria-busy','false');
+      }
     }
   }
   async cancelJob(){
+    if(this.browserCalculation){
+      this.invalidate();this.browserCalculation=false;this.status.textContent='Browser calculation cancelled.';
+      return;
+    }
     const id=++this.revision;this.controller?.abort();this.status.textContent='Stopping calculation process…';
     try{const job=await this.jobs.cancel();if(!this.closed && id===this.revision)this.status.textContent=job?'Calculation cancelled; backend process stop requested.':'No calculation running.';}
     catch(error){if(!this.closed && id===this.revision)this.status.textContent=String(error);}

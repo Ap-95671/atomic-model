@@ -64,6 +64,12 @@ def open_system(**parameters:Any)->dict:
     return lindblad(**parameters)
 
 
+def spatial_propagation_3d(**parameters:Any)->dict:
+    """Bounded 3D propagation with recorded slices and a final density cube."""
+    from quantum_engine.dynamics.spatial import spatial_3d
+    return spatial_3d(parameters)
+
+
 def simulate_circuit(**parameters:Any)->dict:
     from quantum_engine.quantum_computing import circuit
     return circuit(**parameters)
@@ -102,4 +108,4 @@ def molecular_calculation(request:ChemistryRequest|dict,operation:str='scf',opti
     raise ValueError('Unsupported molecular operation')
 
 __all__=['API_VERSION','__version__','HydrogenicOrbital','QuantumState','ChemistryRequest','well_superposition',
-         'atomic_superposition','open_system','simulate_circuit','tight_binding','spectroscopy_transition','molecular_calculation']
+         'atomic_superposition','open_system','spatial_propagation_3d','simulate_circuit','tight_binding','spectroscopy_transition','molecular_calculation']

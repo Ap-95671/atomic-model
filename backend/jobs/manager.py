@@ -11,6 +11,7 @@ import tempfile
 import threading
 import time
 import uuid
+from dataclasses import asdict
 from typing import Any
 from quantum_engine.chemistry.models import ChemistryRequest
 
@@ -31,7 +32,7 @@ class JobManager:
         if not isinstance(data, dict) or set(data)-{"operation", "request", "calculation_id", "options"}:
             raise ValueError("Expected operation, request and optional calculation_id")
         operation = data.get("operation", "scf")
-        if operation not in ("scf", "field", "optimize", "vibrations", "correlation", "excitations", "bond_scan", "vqe"):
+        if operation not in ("scf", "field", "optimize", "vibrations", "correlation", "excitations", "bond_scan", "vqe", "tdse3d"):
             raise ValueError("Unsupported job operation")
         from quantum_engine.chemistry.geometry import GeometryOptions
         from quantum_engine.chemistry.correlated import CorrelationOptions, ExcitationOptions
@@ -45,7 +46,12 @@ class JobManager:
             options = {}
         solution = None
         source_id = data.get("calculation_id")
-        if operation == "field":
+        if operation == "tdse3d":
+            from quantum_engine.dynamics.spatial import Spatial3D
+            if source_id is not None:
+                raise ValueError("3D propagation starts from a new initial state")
+            request = asdict(Spatial3D.parse(data.get("request", {})))
+        elif operation == "field":
             if not isinstance(source_id, str):
                 raise ValueError("A completed calculation_id is required")
             with self.lock:
@@ -55,10 +61,10 @@ class JobManager:
             overrides = data.get("request", {})
             if not isinstance(overrides, dict) or set(overrides)-{"view", "orbital", "channel", "quality", "threshold"}:
                 raise ValueError("Field requests may change only view, orbital, channel, quality and threshold")
-            request = ChemistryRequest.parse({**solution["request"], **overrides})
+            request = ChemistryRequest.parse({**solution["request"], **overrides}).to_dict()
         else:
-            request = ChemistryRequest.parse(data.get("request", {}))
-        if importlib.util.find_spec("pyscf") is None:
+            request = ChemistryRequest.parse(data.get("request", {})).to_dict()
+        if operation != "tdse3d" and importlib.util.find_spec("pyscf") is None:
             raise RuntimeError("Optional PySCF unavailable. Install requirements-computation.txt; core labs remain available.")
         if not self.slots.acquire(blocking=False):
             raise RuntimeError("Two scientific jobs are active; cancel one or retry shortly")
@@ -66,7 +72,7 @@ class JobManager:
         with self.lock:
             self.records[job_id] = {"id": job_id, "operation": operation, "status": "queued",
                                     "stage": "Queued", "created": time.monotonic(), "progress": deque(maxlen=100),
-                                    "request": request.to_dict(), "options": options, "cancel_requested": False, "process": None,
+                                    "request": request, "options": options, "cancel_requested": False, "process": None,
                                     "calculation_id": source_id or job_id}
             while len(self.records) > 16:
                 old = next((key for key, value in self.records.items() if value["status"] in TERMINAL), None)
@@ -74,7 +80,7 @@ class JobManager:
                     break
                 self.records.pop(old)
         try:
-            self.executor.submit(self._run, job_id, request, solution)
+            self.executor.submit(self._run, job_id, solution)
         except BaseException:
             self.slots.release()
             with self.lock:
@@ -110,7 +116,7 @@ class JobManager:
                     process.kill()
         return self.get(job_id)
 
-    def _run(self, job_id: str, request: ChemistryRequest, solution: dict | None):
+    def _run(self, job_id: str, solution: dict | None):
         entered=time.monotonic()
         timer = None
         process = None
@@ -118,6 +124,7 @@ class JobManager:
         outcome: dict[str, Any] = {}
         with self.lock:
             record = self.records[job_id]
+        limit = min(self.timeout, 12) if record["operation"] == "tdse3d" else self.timeout
 
         def timeout():
             with self.lock:
@@ -137,10 +144,10 @@ class JobManager:
                         process = subprocess.Popen([sys.executable, "-m", "backend.jobs.worker"], cwd=ROOT, env=env,
                                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, text=True)
                         record.update(process=process, status="running", stage="Starting scientific engine")
-                    timer = threading.Timer(self.timeout, timeout)
+                    timer = threading.Timer(limit, timeout)
                     timer.daemon = True
                     timer.start()
-                    payload = {"operation": record["operation"], "request": request.to_dict(), "solution": solution, "options": record["options"]}
+                    payload = {"operation": record["operation"], "request": record["request"], "solution": solution, "options": record["options"]}
                     process.stdin.write(json.dumps(payload, allow_nan=False))
                     process.stdin.close()
                     final = None
@@ -165,7 +172,7 @@ class JobManager:
                             outcome.update(status="cancelled", stage="Cancelled; process stopped")
                         elif timed_out.is_set():
                             outcome.update(status="timed_out", stage="Time limit reached",
-                                          error=f"Calculation exceeded {self.timeout:g} seconds; worker terminated")
+                                          error=f"Calculation exceeded {limit:g} seconds; worker terminated")
                         elif final is None or process.returncode:
                             outcome.update(status="failed", stage="Calculation failed")
                             record.setdefault("error", "Scientific worker failed without a valid result")

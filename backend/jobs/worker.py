@@ -16,10 +16,16 @@ def emit(event):
 
 
 def run(payload):
-    from quantum_engine.chemistry.scf import field, solve
-    request = ChemistryRequest.parse(payload["request"])
     progress = lambda data: emit({"event": "progress", "data": data})
     started = time.perf_counter()
+    if payload["operation"] == "tdse3d":
+        from quantum_engine.dynamics.spatial import spatial_3d
+        result = spatial_3d(payload["request"], progress)
+        result["resources"] = {"wall_seconds": time.perf_counter()-started}
+        emit({"event": "result", "result": result})
+        return
+    from quantum_engine.chemistry.scf import field, solve
+    request = ChemistryRequest.parse(payload["request"])
     before = resource.getrusage(resource.RUSAGE_SELF)
     if payload["operation"] == "scf":
         result, solution = solve(request, progress)
