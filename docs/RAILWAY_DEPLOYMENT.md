@@ -75,9 +75,11 @@ advanced tabs retain explanations/parameters without running jobs.
 - Result cache: ≤32 responses / 16 MiB, 300-second TTL. Versioned metadata is
   warmed once per process. Successful results only; cache sizes cannot grow
   with unlimited parameter combinations.
-- API token buckets: 60/minute per remote address (burst 40), 120/minute global
-  (burst 60). Static responses: 120/minute per address (burst 40), 240/minute
-  global (burst 60). Tables have ≤2048 keys. Health/capabilities stay available.
+- API token buckets allow 60/minute per remote address (burst 40) and 120/minute
+  globally (burst 60). Static responses allow 120/minute per address (burst 64)
+  and 240/minute globally (burst 96). The short static burst accommodates
+  concurrent cold requests for the split frontend chunks. Tables have ≤2048
+  keys. Health and capabilities stay available.
   Arbitrary forwarded IP headers are not trusted; a shared proxy can make the
   per-address limit aggregate multiple visitors. This is conservative for cost.
 - Uvicorn: 32 connection/task limit, 32 backlog, 16 KiB incomplete HTTP event

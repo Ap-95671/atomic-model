@@ -51,6 +51,16 @@ class PublicGatewayTests(unittest.IsolatedAsyncioTestCase):
   self.assertEqual((await self.request('/api/capabilities'))[2]['atomic_qualities'],['preview'])
   with tempfile.TemporaryDirectory() as directory:
    self.app.dist=Path(directory);self.assertEqual((await self.request('/api/health'))[0],503)
+ async def test_split_assets_fit_bounded_burst_and_do_not_use_api_quota(self):
+  directory=self.app.dist/'assets';directory.mkdir();(directory/'three.js').write_text('export {};')
+  with patch('backend.production.time.monotonic',return_value=0):
+   for _ in range(64):
+    self.assertEqual((await self.request('/assets/three.js'))[0],200)
+   self.assertEqual((await self.request('/assets/three.js'))[0],429)
+   self.assertEqual((await self.request('/api/elements'))[0],200)
+  with patch('backend.production.time.monotonic',return_value=.5):
+   self.assertEqual((await self.request('/assets/three.js'))[0],200)
+   self.assertEqual((await self.request('/assets/three.js'))[0],429)
  async def test_actual_worker_cache_and_validated_orbital(self):
   query={'quality':'preview','points':'5000','n':'2','l':'1','m':'0','mode':'surface'}
   status,headers,data=await self.request('/api/orbital',query)

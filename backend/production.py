@@ -27,7 +27,8 @@ class PublicApp:
     def __init__(self,settings=None):
         self.settings=settings or PublicSettings.from_env();self.cache=OrderedDict();self.cache_size=0;self.busy=False;self.process=None
         self.clients=Limits(self.settings.per_ip_per_minute,40);self.global_limit=Limits(self.settings.global_per_minute,60)
-        self.static_clients=Limits(120,40);self.static_global=Limits(240,60)
+        # A cold page fetches multiple shared and route-specific Vite chunks.
+        self.static_clients=Limits(120,64);self.static_global=Limits(240,96)
         self.dist=ROOT/'frontend/dist'
         self.catalog_body=None
         self.elements_body=(ROOT/'quantum_engine/data/elements.json').read_bytes()
