@@ -16,7 +16,9 @@ try {
     const debug = gl.getExtension('WEBGL_debug_renderer_info');
     return {renderer:gl.getParameter(debug?.UNMASKED_RENDERER_WEBGL ?? gl.RENDERER), timerQueryAvailable:!!gl.getExtension('EXT_disjoint_timer_query_webgl2')};
   });
-  await page.getByText('Particle styling & clipping', { exact: true }).click();
+  await page.locator('#display-toggle').click();
+  await page.locator('#atomic-display > summary').click();
+  await page.locator('.scene-settings > summary').click();
   const sampleCount = page.getByLabel('Cloud samples');
   const results = [];
   for (const count of [100_000, 1_000_000]) {
