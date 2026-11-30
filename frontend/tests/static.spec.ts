@@ -6,7 +6,7 @@ test.beforeEach(async({page})=>{
 });
 test('modernized home, carbon occupancy and explicit exploration work without an API',async({page})=>{
  await page.goto('/#lab=home');await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#home-scene canvas')).toBeVisible();
- await page.getByRole('link',{name:'Enter the laboratory'}).click();await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('[data-family="1"]')).toBeHidden();
+ await page.getByRole('link',{name:'Launch Laboratory'}).click();await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('[data-family="1"]')).toBeHidden();
  await page.locator('#command-search').click();await page.locator('#command-input').fill('carbon');await page.keyboard.press('Enter');await expect(page.locator('#element-name')).toHaveText('Carbon');await page.locator('[data-ground="2,1"]').click();await expect(page.locator('#orbital-shortcuts button')).toHaveCount(2);
  await page.locator('#orbital-scope').selectOption('explore');await page.locator('[data-family="3"]').click();await expect(page.locator('#orbital-title')).toContainText('4f');await expect(page.locator('#occupancy-note')).toContainText('Unoccupied');await page.reload();await expect(page.locator('#orbital-scope')).toHaveValue('explore');await expect(page.locator('#orbital-title')).toContainText('4f');
 });
@@ -30,6 +30,7 @@ test('static build performs real s/p/d/f calculations, camera actions and labele
  const download=page.waitForEvent('download');await page.locator('#export').click();expect(await(await download).failure()).toBeNull();expect(calls).toEqual([]);
 });
 test('the static renderer supports a seeded million-point cloud and restores the standard preview',async({page})=>{
+ await page.locator('#display-toggle').click();
  await page.getByText('Particle styling & clipping',{exact:true}).click();
  await page.getByLabel('Cloud samples').selectOption('1000000');
  await expect(page.locator('[data-cloud-progress]')).toHaveText('1,000,000 samples ready.');

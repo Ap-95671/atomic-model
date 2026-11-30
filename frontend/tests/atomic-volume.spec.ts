@@ -14,6 +14,7 @@ test('density volume handles repeated elements, orbitals and routes with a bound
   page.on('console',m=>{if(m.type()==='error'&&/shader/i.test(m.text()))shaderErrors.push(m.text());});
   await page.goto('/#lab=atomic');
   await expect(page.locator('#loading')).toBeHidden();
+  await page.locator('#display-toggle').click();
   await page.getByText('Particle styling & clipping',{exact:true}).click();
   await page.getByLabel('Density volume',{exact:true}).check();
   const peak=page.locator('[data-volume-state]');
@@ -50,6 +51,7 @@ test('Chromium exports a bounded viewport animation',async({page,browserName})=>
   test.skip(browserName!=='chromium','Encoder workflow is validated in Chrome');
   await page.goto('/#lab=atomic');
   await expect(page.locator('#loading')).toBeHidden();
+  await page.locator('#display-toggle').click();
   await page.getByText('Particle styling & clipping',{exact:true}).click();
   const recording=page.waitForEvent('download');
   await page.getByRole('button',{name:'Export 4-second animation'}).click();

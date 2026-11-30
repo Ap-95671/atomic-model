@@ -24,10 +24,22 @@ export class OrbitalViewer {
   scene = new THREE.Scene();
   camera = new THREE.PerspectiveCamera(38, 1, 0.01, 200);
   controls: OrbitControls;
+  private orthographic?: THREE.OrthographicCamera;
+  private get activeCamera() { return this.orthographic ?? this.camera; }
+  private autoFit = false;
+  private fitDirection?: THREE.Vector3;
+  private magnification = 1;
+  private fixedScale = false;
+  private physicalExtent = 1;
+  private occupiedFrame = .75;
+  private onScreen = true;
+  private readonly atomic: boolean;
+  private readonly grid?: THREE.GridHelper;
   orbitals = new THREE.Group();
   nucleus = new THREE.Group();
   nodes = new THREE.Group();
   axes = new THREE.Group();
+  private axisLabels = new THREE.Group();
   data: OrbitalData | null = null;
   phase = true;
   complex = false;
@@ -48,6 +60,9 @@ export class OrbitalViewer {
   private clip: {normal: [number, number, number]; offsetA0: number} | undefined;
   private pointSize = 1;
   private pointBrightness = 1;
+  private pointSoftness = 1;
+  private colorIntensity = 1;
+  private exposure = 0;
   private denseFraction = 1;
   private adaptiveCloud = false;
   private adaptiveFraction = 1;
@@ -66,6 +81,7 @@ export class OrbitalViewer {
     private container: HTMLElement,
     private onParticle: (type: string) => void,
   ) {
+    this.atomic = container.id === 'viewport';
     this.renderer = idleRenderers.pop()??new THREE.WebGLRenderer({
       antialias: true,
       alpha: true,
@@ -88,14 +104,16 @@ export class OrbitalViewer {
     this.controls.listenToKeyEvents(this.renderer.domElement);
     this.controls.addEventListener("change", () => this.invalidate());
     this.controls.minDistance = 0.8;
-    this.controls.maxDistance = 50;
-    this.controls.addEventListener("start", () =>
-      this.container.classList.add("interacting"),
-    );
+    this.controls.maxDistance = this.atomic ? 2000 : 50;
+    if (this.atomic) this.camera.far = 3000;
+    this.controls.addEventListener("start", () => {
+      this.autoFit = false;
+      this.container.classList.add("interacting");
+    });
     this.controls.addEventListener("end", () =>
       {this.container.classList.remove("interacting");this.container.dispatchEvent(new Event('qal-camera-change'));},
     );
-    this.scene.add(this.orbitals, this.nucleus, this.nodes, this.axes);
+    this.scene.add(this.orbitals, this.nucleus, this.nodes, this.axes, this.axisLabels);
     this.scene.add(new THREE.HemisphereLight(0xd7eaff, 0x283543, 2.5));
     const light = new THREE.DirectionalLight(0xffffff, 3);
     light.position.set(4, -7, 9);
@@ -104,10 +122,17 @@ export class OrbitalViewer {
     light2.position.set(-5, 4, 2);
     this.scene.add(light2);
     this.makeAxes();
+    if (this.atomic) {
+      this.grid = new THREE.GridHelper(9, 12, 0x56565e, 0x303037);
+      this.grid.rotation.x = Math.PI / 2;
+      this.grid.visible = false;
+      this.scene.add(this.grid);
+    }
     this.resizeObserver = new ResizeObserver(() => this.resize());
     this.resizeObserver.observe(container);
     this.intersectionObserver = new IntersectionObserver(entries => {
-      if (entries.some(entry => entry.isIntersecting)) this.invalidate();
+      this.onScreen = entries.some(entry => entry.isIntersecting);
+      if (this.onScreen) this.invalidate();
     });
     this.intersectionObserver.observe(container);
     document.addEventListener("visibilitychange", this.onVisibility);
@@ -116,7 +141,7 @@ export class OrbitalViewer {
     this.onClick=e=>{
       if(Math.hypot(e.clientX-this.dragStart.x,e.clientY-this.dragStart.y)>5)return;
       const rect=this.renderer.domElement.getBoundingClientRect();
-      this.raycaster.setFromCamera(new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,(-(e.clientY-rect.top)/rect.height)*2+1),this.camera);
+      this.raycaster.setFromCamera(new THREE.Vector2(((e.clientX-rect.left)/rect.width)*2-1,(-(e.clientY-rect.top)/rect.height)*2+1),this.activeCamera);
       const hits=this.raycaster.intersectObjects(this.nucleus.children);
       if(this.nucleus.visible&&hits[0])this.onParticle(hits[0].object.userData.type);
     };
@@ -138,6 +163,10 @@ export class OrbitalViewer {
     this.invalidate();
   }
   reset() {
+    if (this.fitDirection) {
+      this.fitOrbital(true);
+      return;
+    }
     this.camera.position.set(8, -12, 7);
     this.camera.lookAt(0, 0, 0);
     if (this.controls) {
@@ -146,22 +175,132 @@ export class OrbitalViewer {
       this.invalidate();
     }
   }
-  cameraPreset(view:string) {
-    const distance=this.camera.position.distanceTo(this.controls.target);
-    const direction=view==='x'?new THREE.Vector3(1,0,0):view==='y'?new THREE.Vector3(0,-1,0):view==='z'?new THREE.Vector3(0,-.001,1):new THREE.Vector3(8,-12,7).normalize();
-    this.camera.position.copy(this.controls.target).add(direction.multiplyScalar(distance));
-    this.controls.update();this.invalidate();this.container.dispatchEvent(new Event('qal-camera-change'));
+
+  frameOrbital(l: number, m: number, extentA0: number, adjust: boolean, surface: boolean) {
+    this.physicalExtent = extentA0;
+    // The geometry's reference radius is r99.9 = 4 scene units. Use the
+    // occupied body of the orbital for framing, while leaving its tail intact.
+    this.occupiedFrame = surface ? (l === 0 ? .72 : .96) : (l === 0 ? .56 : .75);
+    let direction = [2.8, -6, 3.4];
+    if (l === 1) direction = m === 0 ? [2, -7, .65] : m > 0 ? [.3, -7, 1.2] : [7, .3, 1.2];
+    if (l === 2 && Math.abs(m) === 2 || l === 3 && Math.abs(m) === 3) direction = [.12, -.9, 8];
+    if (l === 2 && Math.abs(m) === 1) direction = m > 0 ? [.12, -8, .35] : [8, -.12, .35];
+    if (l === 3 && m === -2) direction = [3.5, -5, 6];
+    this.fitDirection = new THREE.Vector3(...direction).normalize();
+    if (adjust) this.fitOrbital(true);
+    else if (this.autoFit || this.fixedScale) this.fitOrbital(false);
   }
-  cameraState():CameraState {return{position:this.camera.position.toArray(),target:this.controls.target.toArray()};}
-  restoreCamera(value:unknown){
-    if(!value||typeof value!=='object')return false;
-    const {position,target}=value as CameraState;
-    if(![position,target].every(v=>Array.isArray(v)&&v.length===3&&v.every(x=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=10000)))return false;
-    const distance=Math.hypot(...position.map((v,i)=>v-target[i]));if(distance<.8||distance>50)return false;
-    this.camera.position.fromArray(position);this.controls.target.fromArray(target);this.controls.update();this.invalidate();return true;
+
+  fitOrbital(orient = false) {
+    if (!this.fitDirection) return;
+    this.autoFit = true;
+    const camera = this.activeCamera;
+    const direction = orient ? this.fitDirection : camera.position.clone().sub(this.controls.target).normalize();
+    this.controls.target.set(0, 0, 0);
+    const halfHeight = this.fixedScale ? 12 * 4 / this.physicalExtent : 4 * this.occupiedFrame;
+    const distance = halfHeight / (Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2)) * Math.min(1, this.camera.aspect || 1));
+    camera.position.copy(direction).multiplyScalar(THREE.MathUtils.clamp(distance, .8, this.controls.maxDistance));
+    if (camera instanceof THREE.OrthographicCamera) {
+      camera.zoom = this.magnification;
+      this.resizeOrthographic(distance);
+    }
+    this.controls.update();
+    this.invalidate();
+  }
+
+  setFraming(magnification: number, fov: number, fixedScale: boolean, projection: string) {
+    const scaleChanged = this.fixedScale !== fixedScale;
+    if (this.orthographic) this.orthographic.zoom *= magnification / this.magnification;
+    this.magnification = magnification;
+    this.fixedScale = fixedScale;
+    this.camera.fov = fov;
+    this.camera.zoom = magnification;
+    const previous = this.activeCamera;
+    if (projection === 'orthographic' && !this.orthographic) {
+      this.orthographic = new THREE.OrthographicCamera(-4, 4, 4, -4, .01, 3000);
+      this.orthographic.up.copy(this.camera.up);
+      this.orthographic.zoom = magnification;
+      this.controls.minZoom = .25;
+      this.controls.maxZoom = 8;
+    } else if (projection !== 'orthographic') {
+      this.orthographic = undefined;
+    }
+    const next = this.activeCamera;
+    if (next !== previous) {
+      next.position.copy(previous.position);
+      next.quaternion.copy(previous.quaternion);
+      this.controls.object = next;
+      this.controls.update();
+    }
+    this.camera.updateProjectionMatrix();
+    this.resizeOrthographic();
+    if (scaleChanged && this.fitDirection) this.fitOrbital();
+    this.invalidate();
+  }
+
+  private resizeOrthographic(distance = this.activeCamera.position.distanceTo(this.controls.target)) {
+    const camera = this.orthographic;
+    if (!camera) return;
+    const height = distance * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    camera.top = height;
+    camera.bottom = -height;
+    camera.right = height * this.camera.aspect;
+    camera.left = -camera.right;
+    camera.updateProjectionMatrix();
+  }
+
+  zoomBy(factor: number) {
+    const camera = this.activeCamera;
+    const offset = camera.position.clone().sub(this.controls.target);
+    const distance = THREE.MathUtils.clamp(offset.length() * factor, this.controls.minDistance, this.controls.maxDistance);
+    camera.position.copy(this.controls.target).add(offset.setLength(distance));
+    this.autoFit = false;
+    this.resizeOrthographic(distance);
+    this.controls.update();
+    this.invalidate();
+  }
+
+  setSceneDetails(grid: boolean, labels: boolean, nuclearScale: number) {
+    if (this.grid) this.grid.visible = grid;
+    this.axisLabels.visible = labels;
+    this.nucleus.scale.setScalar(nuclearScale);
+    this.invalidate();
+  }
+
+  cameraPreset(view: string) {
+    if (view === 'default' && this.fitDirection) this.fitOrbital(true);
+    else {
+      const camera = this.activeCamera;
+      const distance = camera.position.distanceTo(this.controls.target);
+      const direction = view === 'x' ? new THREE.Vector3(1, 0, 0) : view === 'y' ? new THREE.Vector3(0, -1, 0) : view === 'z' ? new THREE.Vector3(0, -.001, 1) : new THREE.Vector3(8, -12, 7).normalize();
+      camera.position.copy(this.controls.target).add(direction.multiplyScalar(distance));
+      this.controls.update();
+      this.invalidate();
+    }
+    this.container.dispatchEvent(new Event('qal-camera-change'));
+  }
+
+  cameraState(): CameraState {
+    return { position: this.activeCamera.position.toArray(), target: this.controls.target.toArray(), fit: this.autoFit, zoom: this.orthographic?.zoom };
+  }
+
+  restoreCamera(value: unknown) {
+    if (!value || typeof value !== 'object') return false;
+    const { position, target, fit, zoom } = value as CameraState;
+    if (![position,target].every(v => Array.isArray(v) && v.length === 3 && v.every(x => typeof x === 'number' && Number.isFinite(x) && Math.abs(x) <= 10000))) return false;
+    const distance = Math.hypot(...position.map((v, i) => v - target[i]));
+    if (distance < .799 || distance > this.controls.maxDistance + .001) return false;
+    this.autoFit = fit === true;
+    this.activeCamera.position.fromArray(position);
+    this.controls.target.fromArray(target);
+    if (this.orthographic && typeof zoom === 'number' && zoom >= .25 && zoom <= 8) this.orthographic.zoom = zoom;
+    this.resizeOrthographic();
+    this.controls.update();
+    this.invalidate();
+    return true;
   }
   setRenderOverride(draw?:()=>void){this.customRender=draw;this.invalidate();}
-  private draw(){if(this.customRender)this.customRender();else this.renderer.render(this.scene,this.camera);}
+  private draw(){if(this.customRender)this.customRender();else this.renderer.render(this.scene,this.activeCamera);}
   clearState(atom:Species) {
     this.clear(this.orbitals);this.clear(this.nodes);this.makeNucleus(atom);this.data=null;this.invalidate();
   }
@@ -171,10 +310,23 @@ export class OrbitalViewer {
   }
   resize() {
     const { clientWidth: w, clientHeight: h } = this.container;
-    this.camera.aspect = w / Math.max(h, 1);
+    if (!w || !h) return;
+    this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (this.autoFit) this.fitOrbital();
+    else this.resizeOrthographic();
     this.renderer.setSize(w, h, false);
+    this.syncPointPixelRatio();
     this.invalidate();
+  }
+  private syncPointPixelRatio() {
+    const ratio = this.renderer.getPixelRatio();
+    for (const child of this.orbitals.children) {
+      const material = (child as THREE.Points).material;
+      if (material instanceof THREE.ShaderMaterial && material.uniforms.pixelRatio) {
+        material.uniforms.pixelRatio.value = ratio;
+      }
+    }
   }
   private clear(group: THREE.Group) {
     if (group === this.orbitals) this.denseCloud = undefined;
@@ -235,7 +387,7 @@ export class OrbitalViewer {
       );
       sprite.position.copy(axis.v).multiplyScalar(1.07);
       sprite.scale.setScalar(0.38);
-      this.axes.add(sprite);
+      (this.atomic ? this.axisLabels : this.axes).add(sprite);
     }
   }
   private colors(phases: number[], colorIndex?: number) {
@@ -248,8 +400,8 @@ export class OrbitalViewer {
       else if (this.complex)
         color = new THREE.Color().setHSL(
           (phase / (2 * Math.PI) + 1) % 1,
-          0.65,
-          0.65,
+          0.66 / 0.932,
+          0.466,
         );
       else color = Math.cos(phase) > 0 ? positive : negative;
       color.toArray(colors, i * 3);
@@ -372,6 +524,11 @@ export class OrbitalViewer {
         opacity: { value: this.opacity },
         pointSize: { value: this.pointSize },
         brightness: { value: this.pointBrightness },
+        softness: { value: this.pointSoftness },
+        colorIntensity: { value: this.colorIntensity },
+        exposure: { value: this.exposure },
+        pixelRatio: { value: this.renderer.getPixelRatio() },
+        sampleGain: { value: 1 },
         phaseMode: { value: this.phase ? (this.complex ? 2 : 1) : 0 },
         positiveColor: { value: positive },
         negativeColor: { value: negative },
@@ -379,6 +536,7 @@ export class OrbitalViewer {
       vertexShader: `
         #include <clipping_planes_pars_vertex>
         uniform float pointSize;
+        uniform float pixelRatio;
         varying vec3 vColor;
         #ifdef DENSE_CLOUD
           attribute float orbitalPhase;
@@ -402,19 +560,26 @@ export class OrbitalViewer {
           #endif
           vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPosition;
-          gl_PointSize = clamp(34.0 / max(0.01, -mvPosition.z), 1.0, 4.5) * pointSize;
+          gl_PointSize = (isOrthographic ? 1.8 : clamp(14.0 / max(1.0, -mvPosition.z), 1.35, 2.9)) * pointSize * pixelRatio;
           #include <clipping_planes_vertex>
         }`,
       fragmentShader: `
         #include <clipping_planes_pars_fragment>
         uniform float opacity;
         uniform float brightness;
+        uniform float softness;
+        uniform float colorIntensity;
+        uniform float exposure;
+        uniform float sampleGain;
         varying vec3 vColor;
         void main() {
           #include <clipping_planes_fragment>
           float radius = length(gl_PointCoord - 0.5) * 2.0;
           if (radius > 1.0) discard;
-          gl_FragColor = vec4(vColor * brightness, opacity * exp(-3.0 * radius * radius));
+          float falloff = (1.0 - smoothstep(0.42, 1.0, radius)) * exp(-softness * radius * radius);
+          vec3 color = mix(vec3(dot(vColor, vec3(0.2126, 0.7152, 0.0722))), vColor, colorIntensity);
+          gl_FragColor = vec4(color * brightness * exp2(exposure), opacity * sampleGain * falloff);
+          #include <colorspace_fragment>
         }`,
       clipping: true,
       transparent: true,
@@ -422,9 +587,12 @@ export class OrbitalViewer {
     });
   }
 
-  setPointStyle(size: number, brightness: number, fraction: number, adaptive: boolean) {
+  setPointStyle(size: number, brightness: number, fraction: number, adaptive: boolean, softness = 1, intensity = 1, exposure = 0) {
     this.pointSize = size;
     this.pointBrightness = brightness;
+    this.pointSoftness = softness;
+    this.colorIntensity = intensity;
+    this.exposure = exposure;
     this.denseFraction = fraction;
     this.adaptiveCloud = adaptive;
     for (const child of this.orbitals.children) {
@@ -432,6 +600,9 @@ export class OrbitalViewer {
       if (material instanceof THREE.ShaderMaterial && material.uniforms.pointSize) {
         material.uniforms.pointSize.value = size;
         material.uniforms.brightness.value = brightness;
+        material.uniforms.softness.value = softness;
+        material.uniforms.colorIntensity.value = intensity;
+        material.uniforms.exposure.value = exposure;
       }
     }
     this.updateCloudDrawRange();
@@ -485,12 +656,17 @@ export class OrbitalViewer {
     const capacity = this.denseCloud.geometry.getAttribute('orbitalPhase').count;
     const fraction = this.denseFraction * (this.adaptiveCloud ? this.adaptiveFraction : 1);
     const shown = Math.min(this.denseLoaded, Math.ceil(capacity * fraction));
-    this.denseCloud.geometry.setDrawRange(0, this.container.classList.contains('interacting') ? Math.ceil(shown / 2) : shown);
+    const visible = this.container.classList.contains('interacting') ? Math.ceil(shown / 2) : shown;
+    // Normalize screen-space accumulation approximately as draw count changes.
+    // Every sample keeps the same weight; the sampled density is not applied twice.
+    this.denseCloud.material.uniforms.sampleGain.value = Math.min(1, Math.sqrt(14_000 / Math.max(visible, 1)));
+    this.denseCloud.geometry.setDrawRange(0, visible);
   }
 
   private adaptCloud(now: number, moving: boolean) {
     if (!this.denseCloud || !this.adaptiveCloud || !moving) {
       this.lastMotionFrame = this.smoothFrames = this.slowFrames = 0;
+      if (!moving) this.adaptiveFraction = 1;
       return;
     }
     const elapsed = now - this.lastMotionFrame;
@@ -681,7 +857,7 @@ export class OrbitalViewer {
   };
   private animate = (now: number) => {
     this.frame = 0;
-    if (this.disposed || document.hidden || !this.container.getClientRects().length) return;
+    if (this.disposed || document.hidden || !this.onScreen || !this.container.getClientRects().length) return;
     this.controls.autoRotate = this.rotation && !matchMedia("(prefers-reduced-motion: reduce)").matches;
     this.controls.autoRotateSpeed = this.rotationSpeed;
     const changed = this.controls.update();
@@ -700,13 +876,13 @@ export class OrbitalViewer {
     const size=this.renderer.getSize(new THREE.Vector2()),ratio=this.renderer.getPixelRatio();
     const factor=Math.max(1,Math.min(scale,8192/(size.x*ratio),8192/(size.y*ratio),Math.sqrt(8_000_000/(size.x*size.y*ratio*ratio))));
     try{
-    if(factor>1){this.renderer.setPixelRatio(ratio*factor);this.renderer.setSize(size.x,size.y,false);}
+    if(factor>1){this.renderer.setPixelRatio(ratio*factor);this.renderer.setSize(size.x,size.y,false);this.syncPointPixelRatio();}
     this.draw();
     const source = this.renderer.domElement;
     const canvas = document.createElement("canvas");
     canvas.width = source.width; canvas.height = source.height + Math.round(100*factor);
     const ctx = canvas.getContext("2d")!;
-    ctx.fillStyle = "#0a1017"; ctx.fillRect(0, 0, canvas.width, transparent ? Math.round(100*factor) : canvas.height);
+    ctx.fillStyle = "#0c0c10"; ctx.fillRect(0, 0, canvas.width, transparent ? Math.round(100*factor) : canvas.height);
     ctx.drawImage(source, 0,100*factor);ctx.scale(factor,factor);
     ctx.fillStyle = "#e3e9ef"; ctx.font = "16px sans-serif";
     ctx.fillText(model, 20, 32, canvas.width/factor - 40);
@@ -714,7 +890,7 @@ export class OrbitalViewer {
     ctx.fillText(units, 20, 62, canvas.width/factor - 40);
     ctx.fillText(legend ?? (this.phase ? "Cyan: +ψ; amber: −ψ in real phase view. Complex view: cyclic phase hue." : "Density view: nonnegative density, without phase coloring."), 20, 84, canvas.width/factor - 40);
     return canvas.toDataURL("image/png");
-    }finally{if(factor>1){this.renderer.setPixelRatio(ratio);this.renderer.setSize(size.x,size.y,false);this.draw();}}
+    }finally{if(factor>1){this.renderer.setPixelRatio(ratio);this.renderer.setSize(size.x,size.y,false);this.syncPointPixelRatio();this.draw();}}
   }
   dispose() {
     if(this.disposed)return;
@@ -729,10 +905,11 @@ export class OrbitalViewer {
     this.clear(this.orbitals);
     this.clear(this.nucleus);
     this.clear(this.nodes);
-    this.clear(this.axes);
+    this.clear(this.axes);this.clear(this.axisLabels);
     this.renderer.domElement.removeEventListener('pointerdown',this.onPointerDown);
     this.renderer.domElement.removeEventListener('webglcontextrestored',this.invalidate);
     this.renderer.domElement.removeEventListener('click',this.onClick);
+    if (this.grid) { this.grid.geometry.dispose(); this.grid.material.dispose(); }
     this.renderer.domElement.remove();this.container.classList.remove('interacting');
     this.renderer.renderLists.dispose();this.renderer.info.reset();
     this.scene.clear();

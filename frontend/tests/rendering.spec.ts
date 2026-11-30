@@ -27,8 +27,11 @@ test('progressive cloud reuses its GPU buffers when styling, clipping, and rotat
   const counters = () => page.evaluate(() => (window as unknown as {
     cloudCounters: { workers: number; largeAllocations: number; pointsDrawn: number };
   }).cloudCounters);
-  await page.goto('/#lab=atomic');
+  const route = new URLSearchParams({lab:'atomic',session:'atomic',params:JSON.stringify({display:JSON.stringify({cloudCount:'standard'})})});
+  await page.goto('/#'+route);
   await expect(page.locator('#scale-readout')).toContainText('r₉₉.₉');
+  await page.locator('#display-toggle').click();
+  await expect(page.locator('#atomic-render-settings')).toBeVisible();
   await page.getByText('Particle styling & clipping', { exact: true }).click();
   await page.getByLabel('Cloud samples').selectOption('100000');
   await expect(page.locator('[data-cloud-progress]')).toHaveText('100,000 samples ready.');
@@ -42,8 +45,10 @@ test('progressive cloud reuses its GPU buffers when styling, clipping, and rotat
   await page.getByLabel('Particle size').fill('1.2');
   await page.getByLabel('Particle brightness').fill('0.8');
   await page.locator('#density').click();
+  await page.locator('.scene-settings > summary').click();
   await page.locator('#rotate').check();
   await page.locator('#rotate').uncheck();
+  await page.getByLabel('Coordinate axes').check();
   await page.getByLabel('Coordinate axes').uncheck();
   await page.getByLabel('Nucleus schematic').uncheck();
   await expect.poll(async () => (await counters()).pointsDrawn).toBe(25_000);

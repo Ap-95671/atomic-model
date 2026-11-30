@@ -13,6 +13,7 @@ export function densityVolume(values: ArrayLike<number>, n: number) {
   texture.format=THREE.RedFormat;texture.minFilter=texture.magFilter=THREE.LinearFilter;texture.unpackAlignment=1;texture.needsUpdate=true;
   const uniforms = {
     density:{value:texture}, threshold:{value:.015}, samples:{value:72},
+    opacity:{value:.6}, exposure:{value:0}, intensity:{value:1},
     plane:{value:new THREE.Vector4(0,0,0,-1)},
   };
   const material=new THREE.ShaderMaterial({
@@ -28,12 +29,16 @@ export function densityVolume(values: ArrayLike<number>, n: number) {
       uniform sampler3D density;
       uniform float threshold;
       uniform int samples;
+      uniform float opacity;
+      uniform float exposure;
+      uniform float intensity;
       uniform vec4 plane;
       in vec3 localPosition;
       out vec4 color;
       void main(){
-        vec3 origin=cameraPosition/8.0;
-        vec3 ray=normalize(localPosition-origin);
+        vec3 forward=-vec3(viewMatrix[0][2],viewMatrix[1][2],viewMatrix[2][2]);
+        vec3 origin=isOrthographic ? localPosition - forward*3.0 : cameraPosition/8.0;
+        vec3 ray=isOrthographic ? forward : normalize(localPosition-origin);
         vec3 safeRay=mix(vec3(0.000001),ray,greaterThan(abs(ray),vec3(0.000001)));
         vec3 a=(-0.5-origin)/safeRay;
         vec3 b=(0.5-origin)/safeRay;
@@ -42,17 +47,17 @@ export function densityVolume(values: ArrayLike<number>, n: number) {
         float farT=min(hi.x,min(hi.y,hi.z));
         if(farT<=nearT)discard;
         float dt=(farT-nearT)/float(samples);
-        float opacity=0.0;
+        float accumulated=0.0;
         for(int i=0;i<112;i++){
-          if(i>=samples || opacity>0.995)break;
+          if(i>=samples || accumulated>0.995)break;
           vec3 p=origin+(nearT+(float(i)+0.5)*dt)*ray;
           if(dot(plane.xyz,p)<plane.w)continue;
           float value=texture(density,p+0.5).r;
           if(value<threshold)continue;
-          opacity+=(1.0-opacity)*(1.0-exp(-16.0*value*dt));
+          accumulated+=(1.0-accumulated)*(1.0-exp(-44.0*opacity*exp2(exposure)*value*dt));
         }
-        if(opacity<0.001)discard;
-        color=vec4(0.35,0.79,0.94,opacity);
+        if(accumulated<0.001)discard;
+        color=vec4(mix(vec3(.76),vec3(.35,.79,.94),intensity),accumulated);
       }`,
   });
   const mesh=new THREE.Mesh(new THREE.BoxGeometry(8,8,8),material);

@@ -83,15 +83,64 @@ export function initializeWorkspaceTools(getElements:()=>ElementData[],selectEle
  };
 }
 
-/** CSS presentation mode also works where native Fullscreen API is unavailable. */
-export function initializePresentation(){
- const button=$('presentation');let returnFocus:HTMLElement|null=null;
- const exit=()=>{document.body.classList.remove('presenting');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Enter presentation mode');returnFocus?.focus();};
- button.onclick=async()=>{
-  if(document.body.classList.contains('presenting')){if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});exit();return;}
-  returnFocus=document.activeElement as HTMLElement;document.body.classList.add('presenting');button.setAttribute('aria-pressed','true');button.setAttribute('aria-label','Exit presentation mode');
-  await $('viewport').requestFullscreen?.().catch(()=>{/* CSS mode remains available. */});
+/** Keep the existing viewport and controls mounted in both fullscreen modes. */
+export function initializePresentation() {
+ const workspace = $('atomic-workspace');
+ const fullscreen = $('fullscreen');
+ const presentation = $('presentation');
+ const restore = $('restore-controls');
+ let returnFocus: HTMLElement | null = null;
+ let fromWorkspace = false;
+ const inertBackground = new Set<HTMLElement>();
+ const apply = (expanded: boolean, immersive: boolean) => {
+  if (expanded) {
+   for (const child of workspace.parentElement!.children) {
+    if (child instanceof HTMLElement && child !== workspace && !child.inert && !child.matches('dialog, #toast')) {
+     child.inert = true;
+     inertBackground.add(child);
+    }
+   }
+  } else {
+   for (const child of inertBackground) child.inert = false;
+   inertBackground.clear();
+  }
+  document.body.classList.toggle('presenting', expanded);
+  document.body.classList.toggle('immersive', immersive);
+  fullscreen.setAttribute('aria-pressed', String(expanded));
+  fullscreen.setAttribute('aria-label', expanded ? 'Exit fullscreen workspace' : 'Enter fullscreen workspace');
+  presentation.setAttribute('aria-pressed', String(immersive));
+  restore.hidden = !immersive;
+  if (immersive) restore.focus();
  };
- document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)exit();});
- window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('presenting')){exit();if(document.fullscreenElement)void document.exitFullscreen();}});
+ const exit = () => {
+  if (!document.body.classList.contains('presenting')) return;
+  apply(false, false);
+  if (document.fullscreenElement === workspace) void document.exitFullscreen().catch(() => {});
+  returnFocus?.focus();
+  returnFocus = null;
+ };
+ const enter = (immersive: boolean, trigger: HTMLElement) => {
+  fromWorkspace = document.body.classList.contains('presenting');
+  if (!fromWorkspace) returnFocus = trigger;
+  apply(true, immersive);
+  if (!fromWorkspace) void workspace.requestFullscreen?.().catch(() => {});
+ };
+ fullscreen.onclick = () => document.body.classList.contains('presenting') ? exit() : enter(false, fullscreen);
+ presentation.onclick = () => enter(true, presentation);
+ restore.onclick = () => {
+  if (!fromWorkspace) { exit(); return; }
+  apply(true, false);
+  presentation.focus();
+ };
+ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) exit(); });
+ window.addEventListener('hashchange', () => { if (readRoute().get('lab') !== 'atomic') exit(); });
+ window.addEventListener('keydown', event => {
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape') { exit(); return; }
+  if (event.key.toLowerCase() !== 'i' || event.repeat || event.metaKey || event.ctrlKey || event.altKey ||
+      document.body.dataset.page !== 'atomic' ||
+      (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable]'))) return;
+  event.preventDefault();
+  if (document.body.classList.contains('immersive')) restore.click(); else enter(true, presentation);
+ });
 }

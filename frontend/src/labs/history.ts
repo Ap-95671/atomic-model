@@ -1,6 +1,7 @@
-import {$,esc} from '../components/dom';
+import {$} from '../components/dom';
 import {readRoute,writeRoute} from '../app/route';
 import { mountRingWave, mountRutherford } from './history-experiments';
+import { historyVisual, initializeHistoryVisuals } from './history-visuals';
 import './history-experiments.css';
 
 const models=[
@@ -13,36 +14,15 @@ const models=[
  {id:'quantum',name:'Quantum mechanics',year:'1925–1926',title:'States, amplitudes, and probability',assumption:'A quantum state predicts measurement probabilities; stationary Schrödinger solutions describe spatial orbitals without assigned electron paths.',significance:'Connects atomic structure, interference, and bonding in a quantitative framework.',limit:'The analytic Coulomb solution applies to one electron in a nonrelativistic point-nucleus model. Many-electron systems need additional approximations; relativity and QED add corrections.',source:'https://journals.aps.org/pr/abstract/10.1103/PhysRev.28.1049',credit:'E. Schrödinger · An Undulatory Theory of the Mechanics of Atoms and Molecules (1926)'},
  {id:'modern',name:'Modern atomic theory',year:'1928–present',title:'Spin, relativity, and correlated electrons',assumption:'Atomic states incorporate spin and electron interactions. Relativistic and radiative corrections are included when the observable warrants them.',significance:'Resolved spectra, fine structure and isotope shifts constrain modern calculations. Magnetic and electric fields reveal additional structure.',limit:'Choice of Hamiltonian and numerical method depends on the observable. Present-day calculations still require basis, correlation and convergence checks.',source:'https://physics.nist.gov/asd',credit:'NIST · Atomic Spectra Database'},
 ];
-function diagram(id:string){
- const nucleus='<circle cx="140" cy="80" r="6" fill="currentColor"/>';
- const orbit=`${nucleus}<ellipse cx="140" cy="80" rx="70" ry="45" fill="none" stroke="currentColor"/><circle cx="210" cy="80" r="4" fill="currentColor"/>`;
- let body: string;
- switch (id) {
-  case 'dalton': body='<circle cx="140" cy="80" r="49" fill="currentColor" opacity=".2"/>'; break;
-  case 'thomson': body='<circle cx="140" cy="80" r="55" fill="currentColor" opacity=".15"/><text x="110" y="65">−</text><text x="153" y="102">−</text><text x="156" y="56">−</text><text x="115" y="108">+</text><text x="137" y="80">+</text>'; break;
-  case 'bohr': body=`${orbit}<ellipse cx="140" cy="80" rx="47" ry="30" fill="none" stroke="currentColor" stroke-dasharray="4 4"/>`; break;
-  case 'sommerfeld': body=`${nucleus}<ellipse cx="180" cy="80" rx="68" ry="55" fill="none" stroke="currentColor"/><ellipse cx="140" cy="80" rx="53" ry="53" fill="none" stroke="currentColor" stroke-dasharray="4 4"/>`; break;
-  case 'debroglie': {
-   const path = Array.from({length:121},(_,i)=>{
-    const angle=i*Math.PI/60,radius=50+7*Math.cos(3*angle);
-    return `${i?'L':'M'}${140+radius*Math.cos(angle)},${80-radius*Math.sin(angle)}`;
-   }).join(' ');
-   body=`${nucleus}<path d="${path}" fill="none" stroke="currentColor"/>`; break;
-  }
-  case 'quantum': body=Array.from({length:12},(_,i)=>`<circle cx="140" cy="80" r="${8+i*4}" fill="none" stroke="currentColor" stroke-width="3" opacity="${.6-i*.045}"/>`).join('')+nucleus; break;
-  case 'modern': body=`${nucleus}<ellipse cx="108" cy="80" rx="34" ry="21" fill="currentColor" opacity=".25"/><ellipse cx="172" cy="80" rx="34" ry="21" fill="currentColor" opacity=".25"/><circle cx="140" cy="80" r="54" fill="none" stroke="currentColor" opacity=".4"/>`; break;
-  default: body=orbit;
- }
- return `<svg class="history-diagram" viewBox="0 0 280 160" role="img" aria-label="Schematic ${esc(id)} model, not to scale">${body}</svg>`;
-}
 export function mountHistory(host:HTMLElement){
  const route=readRoute();let first=models.find(m=>m.id===route.get('model'))??models.find(m=>m.id==='bohr')!,second=models.find(m=>m.id===route.get('compare'))??models.find(m=>m.id==='quantum')!;
- host.innerHTML=`<div class="lab-heading"><h1>Journey Through the Atom</h1><p>Compare the experimental evidence, assumptions and limits of eight atomic models.</p></div><nav class="history-timeline" aria-label="Milestones in atomic theory">${models.map(m=>`<button data-model="${m.id}"><span>${m.year}</span><strong>${m.name}</strong></button>`).join('')}</nav><div class="history-compare-controls"><label>Compare with<select id="history-second">${models.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></label><p>Model sketches are qualitative illustrations.</p></div><div id="history-comparison" class="history-comparison"></div><section id="history-experiment" hidden></section><div class="callout">The Atomic Explorer evaluates hydrogenic wavefunctions. Its many-electron Z_eff shapes are illustrative. Molecular calculations use separate models and solvers.</div><a class="primary-link" href="#lab=atomic">Explore the quantum model ↗</a>`;
+ host.innerHTML=`<div class="lab-heading"><h1>Journey Through the Atom</h1><p>Compare the experimental evidence, assumptions and limits of eight atomic models.</p></div><nav class="history-timeline" aria-label="Milestones in atomic theory">${models.map(m=>`<button data-model="${m.id}"><span>${m.year}</span><strong>${m.name}</strong></button>`).join('')}</nav><div class="history-compare-controls"><label>Compare with<select id="history-second">${models.map(m=>`<option value="${m.id}">${m.name}</option>`).join('')}</select></label></div><div id="history-comparison" class="history-comparison"></div><section id="history-experiment" hidden></section><div class="callout">The Atomic Explorer evaluates hydrogenic wavefunctions. Its many-electron Z_eff shapes are illustrative. Molecular calculations use separate models and solvers.</div><a class="primary-link" href="#lab=atomic">Explore the quantum model ↗</a>`;
  const experiment=$('history-experiment');
  const draw=()=>{
   host.querySelectorAll<HTMLButtonElement>('[data-model]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.model===first.id)));
   $<HTMLSelectElement>('history-second').value=second.id;
-  $('history-comparison').innerHTML=[first,second].map(m=>`<article class="history-card"><span class="eyebrow">${m.year} / ${['quantum','modern'].includes(m.id)?'QUANTUM FRAMEWORK':'HISTORICAL MODEL'}</span><h2>${m.name}</h2>${diagram(m.id)}<h3>${m.title}</h3><dl><dt>Assumptions</dt><dd>${m.assumption}</dd><dt>Evidence and results</dt><dd>${m.significance}</dd><dt>Limitations</dt><dd>${m.limit}</dd></dl><a href="${m.source}" target="_blank" rel="noreferrer">${m.credit} ↗</a></article>`).join('');
+  $('history-comparison').innerHTML=[first,second].map(m=>`<article class="history-card"><span class="eyebrow">${m.year} / ${['quantum','modern'].includes(m.id)?'QUANTUM FRAMEWORK':'HISTORICAL MODEL'}</span><h2>${m.name}</h2>${historyVisual(m.id)}<h3>${m.title}</h3><dl><dt>Assumptions</dt><dd>${m.assumption}</dd><dt>Evidence and results</dt><dd>${m.significance}</dd><dt>Limitations</dt><dd>${m.limit}</dd></dl><a href="${m.source}" target="_blank" rel="noreferrer">${m.credit} ↗</a></article>`).join('');
+  initializeHistoryVisuals($('history-comparison'));
   if(experiment.dataset.model!==first.id){
    experiment.dataset.model=first.id;experiment.hidden=!['rutherford','debroglie'].includes(first.id);
    experiment.oninput=null;experiment.replaceChildren();

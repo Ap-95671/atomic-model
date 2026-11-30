@@ -125,7 +125,7 @@ small {
   width: 5px;
   height: 5px;
   border-radius: 50%;
-  background: #79c0a3;
+  background: var(--muted);
   display: inline-block;
 }
 .icon-button {
@@ -361,8 +361,8 @@ input[type="number"] {
   border-radius: 5px;
   color: var(--ink-secondary);
   font:
-    21px Georgia,
-    serif;
+    17px Inter,
+    sans-serif;
   padding: 8px 1px 7px;
 }
 .family-tabs small {
@@ -540,7 +540,7 @@ input[type="checkbox"]:checked:before {
   display: flex;
   border: 1px solid var(--border);
   border-radius: 5px;
-  background: #0e1722e8;
+  background: var(--scene-panel);
   padding: 3px;
   gap: 3px;
 }
@@ -563,7 +563,7 @@ input[type="checkbox"]:checked:before {
   z-index: 2;
 }
 .view-actions .icon-button {
-  background: #101b27dd;
+  background: var(--scene-panel);
   width: 29px;
   height: 29px;
 }
@@ -625,16 +625,8 @@ input[type="checkbox"]:checked:before {
   width: 70px;
   height: 6px;
   border-radius: 10px;
-  background: linear-gradient(
-    90deg,
-    #d77979,
-    #d7d779,
-    #79d779,
-    var(--accent),
-    #7979d7,
-    #d779d7,
-    #d77979
-  );
+  /* arg ψ from −π to π, with red centered on zero phase. */
+  background: linear-gradient(90deg, #67e6e6, #6767e6, #e667e6, #e66767, #e6e667, #67e667, #67e6e6);
 }
 .mouse-help {
   position: absolute;
@@ -670,7 +662,7 @@ input[type="checkbox"]:checked:before {
   gap: 13px;
   font-size: 12px;
   color: var(--accent);
-  background: #0a111a60;
+  background: #0c0c1060;
   z-index: 3;
   pointer-events: none;
 }
@@ -827,8 +819,8 @@ input[type="checkbox"]:checked:before {
 }
 .orbital-name > span {
   font:
-    40px Georgia,
-    serif;
+    32px Inter,
+    sans-serif;
   color: var(--accent);
   letter-spacing: -1px;
   line-height: 1.3;
@@ -878,8 +870,8 @@ input[type="checkbox"]:checked:before {
 }
 .equation {
   font:
-    17px Georgia,
-    serif;
+    14px ui-monospace,
+    monospace;
   color: var(--accent);
   text-align: center;
   border: 1px solid var(--border);
@@ -1033,7 +1025,7 @@ input[type="checkbox"]:checked:before {
   color: var(--muted);
 }
 .empty-state > span {
-  font: 40px Georgia;
+  font: 34px Inter, sans-serif;
   color: var(--muted);
 }
 .empty-state h3 {
@@ -1163,7 +1155,7 @@ dialog {
   box-shadow: 0 25px 100px #0009;
 }
 dialog::backdrop {
-  background: #030811b8;
+  background: #000b;
   backdrop-filter: blur(6px);
 }
 .dialog-header {
@@ -1275,19 +1267,19 @@ dialog::backdrop {
 }
 .periodic-cell.category-nonmetal,
 .periodic-cell.category-halogen {
-  color: #9ccbad;
-  border-color: #3a574c;
-  background: #1a2c26;
+  color: var(--ink);
+  border-color: var(--border);
+  background: var(--raised);
 }
 .periodic-cell.category-metalloid {
-  color: #c1b790;
-  border-color: #57503d;
-  background: #2a281f;
+  color: var(--ink);
+  border-color: var(--border);
+  background: var(--raised);
 }
 .periodic-cell.category-noble-gas {
-  color: #b6b3d1;
-  border-color: #4b4664;
-  background: #242337;
+  color: var(--ink);
+  border-color: var(--border);
+  background: var(--raised);
 }
 .periodic-cell.category-lanthanide,
 .periodic-cell.category-actinide {
@@ -1360,8 +1352,8 @@ dialog::backdrop {
 }
 .gallery-card strong {
   font:
-    26px Georgia,
-    serif;
+    23px Inter,
+    sans-serif;
   color: var(--accent);
   display: block;
   margin: 18px 0 12px;
@@ -2112,7 +2104,7 @@ pre {
 }
 .nav-item .classical-label { color: inherit; padding: 0; font-size: inherit; }
 .visible-spectrum { margin: 22px 0 10px; }
-.spectrum-band { position: relative; height: 18px; border-radius: 3px; background: linear-gradient(to right,#6656ba,var(--accent),var(--accent),#76b75c,#e4d66d,#dc8a53,#b54e47); }
+.spectrum-band { position: relative; height: 18px; border-radius: 3px; background: linear-gradient(to right,#6656ba,#476bdc,#49bfc8,#76b75c,#e4d66d,#dc8a53,#b54e47); }
 .spectrum-band > span { position: absolute; top: -5px; height: 28px; border-left: 2px solid #050b10; box-shadow: -2px 0 var(--ink); }
 .spectrum-labels { display: flex; justify-content: space-between; gap: 12px; margin-top: 10px; font-size: 12px; color: var(--ink-secondary); flex-wrap: wrap; }
 .atomic-result-status { position: absolute; z-index: 3; left: 24px; right: 24px; top: 176px; padding: 10px 14px; border: 1px solid #8c775c; border-radius: 5px; background: #261f17; color: #f4dbc1; font-size: 12px; pointer-events: none; }
