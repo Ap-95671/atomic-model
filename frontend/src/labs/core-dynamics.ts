@@ -3,6 +3,7 @@ import {plot} from '../components/plot';
 import {Playback} from '../components/playback';
 import {download,csv,plotPng} from '../services/export';
 import {esc} from '../components/dom';
+import {evolveCoefficients,waveAtIndex} from '../science/coherent-state';
 import {OrbitalViewer} from '../visualization/viewer';
 interface Data{
  model:string;assumptions:string;coefficients:{real:number;imag:number}[];energies_hartree:number[];max_norm_error:number;overlap_error:number;
@@ -22,8 +23,8 @@ export function mountCoreDynamics(host:HTMLElement,atomic=false){
    session.result.innerHTML=`<div class="result-heading"><span class="method-badge">${esc(d.model)}</span><h2>${atomic?'Calculated 3D interference':'Normalized finite-state evolution'}</h2></div>${atomic?'<div class="molecular-viewport" data-atomic-time-view><div class="molecular-legend">Importance-weighted brightness ∝ |Ψ|²/q<br>Cyclic color: arg Ψ · lengths a₀ · fixed sample positions</div></div>':''}<div data-playback></div><dl class="result-metrics"><div><dt>Max quadrature norm error</dt><dd>${d.max_norm_error.toExponential(3)}</dd></div><div><dt>Basis overlap error</dt><dd>${d.overlap_error.toExponential(3)}</dd></div><div><dt>${atomic?'Time / atomic units':'Position quadrature error'}</dt><dd data-current>${atomic?'0':d.position_quadrature_error_a0!.toExponential(3)+' a₀'}</dd></div></dl><div data-density></div><div data-phase></div>${plot(atomic?(['x','y','z'].map((s,k)=>({label:`⟨${s}⟩`,x:d.times_au,y:d.expectation_xyz_a0!.map(v=>v[k]),color:['#68cce7','#efad79','#9bd6b6'][k]}))):[{label:'Exact ⟨x⟩',x:d.times_au,y:d.expectation_x_a0!,color:'#68cce7'}],'Time / atomic units','Position expectation / a₀','Time-dependent position expectations')}<div class="lab-actions">${atomic?'<button data-camera>Reset camera</button><button data-image>Export atomic PNG</button>':''}<button data-json>Export dynamics JSON</button><button data-csv>Export expectation CSV</button><button data-plot>Export density PNG</button></div>${assumptions(d.assumptions)}`;
    if(atomic){const view=session.result.querySelector<HTMLElement>('[data-atomic-time-view]')!;try{viewer=new OrbitalViewer(view,()=>{});viewer.showWeightedCloud(d.points!,d.extent!);}catch{view.textContent='WebGL unavailable. Calculated line density and expectations remain available.';}}
    const evolve=(real:number[][],imag:number[][]|undefined,time:number)=>{
-    const co=d.coefficients.map((v,i)=>{const a=-d.energies_hartree[i]*time;return [v.real*Math.cos(a)-v.imag*Math.sin(a),v.real*Math.sin(a)+v.imag*Math.cos(a)];});
-    return real[0].map((_,p)=>{let re=0,im=0;co.forEach((v,j)=>{const a=real[j][p],b=imag?.[j][p]??0;re+=v[0]*a-v[1]*b;im+=v[0]*b+v[1]*a;});return{density:re*re+im*im,phase:Math.atan2(im,re)};});
+    const co=evolveCoefficients(d.coefficients,d.energies_hartree,time);
+    return real[0].map((_,i)=>waveAtIndex(real,imag,co,i));
    };
    const axis=atomic?d.axis_z_a0!:d.x_a0!,real=atomic?d.line_basis_real!:d.basis!,imag=atomic?d.line_basis_imag:undefined;
    const draw=(time:number)=>{

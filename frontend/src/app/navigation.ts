@@ -1,8 +1,9 @@
 import {$} from '../components/dom';
-import {readRoute,writeRoute,rememberRoute,routeForLab,type Lab} from './route';
+import {readRoute,writeRoute,rememberRoute,routeForLab,atomicExperienceRoute,type Lab} from './route';
 export type {Lab} from './route';
 type Mount=(host:HTMLElement)=>()=>void;
 const navigationIcons: Record<string,string> = {
+ live:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M5 12h4l2-4 2 8 2-4h4',
  home:'M3 9l9-6 9 6v11H3z M9 20v-7h6v7',
  atomic:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M3 12h18 M12 3c4 4 4 14 0 18-4-4-4-14 0-18',
  periodic:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -40,11 +41,13 @@ export function registerLazyLab(lab:Lab,load:()=>Promise<Mount>){
 /** One mounted lab lifetime. Re-selecting it is a no-op, never a fresh job. */
 export function initializeNavigation(actions:{guide:()=>void;atomic?:(active:boolean,route:URLSearchParams)=>void}){
  const nav=document.createElement('nav');nav.className='lab-nav';nav.id='lab-navigation';nav.setAttribute('aria-label','Scientific laboratories');
- const items=[['home','Overview'],['atomic','Atomic Explorer'],['periodic','Periodic Table'],['compare','Orbital Comparison'],['molecular','Molecular Lab'],['dynamics','Quantum Dynamics'],['spectroscopy','Spectroscopy'],['experiments','Quantum Experiments'],['computation','Computational Chemistry'],['materials','Quantum Materials'],['history','Atomic Theory'],['guide','Scientific Guide']];
+ const items=[['home','Overview'],['atomic','Atomic Explorer'],['live','Live Atom'],['periodic','Periodic Table'],['compare','Orbital Comparison'],['molecular','Molecular Lab'],['dynamics','Quantum Dynamics'],['spectroscopy','Spectroscopy'],['experiments','Quantum Experiments'],['computation','Computational Chemistry'],['materials','Quantum Materials'],['history','Atomic Theory'],['guide','Scientific Guide']];
  let cleanup:(()=>void)|undefined,current:string|undefined;
  const display=(route:URLSearchParams,force=false)=>{
-  const lab=route.get('lab') as Lab;if(!force&&lab===current)return;
-  cleanup?.();cleanup=undefined;current=lab;
+  const lab=route.get('lab') as Lab;
+  const target=lab==='atomic'&&route.get('experience')==='live'?'live':lab;
+  if(!force&&target===current)return;
+  cleanup?.();cleanup=undefined;current=target;
   const home=lab==='home';document.body.dataset.page=lab;
   $('home-workspace').hidden=!home;
   $('atomic-workspace').hidden=lab!=='atomic';$('lab-workspace').hidden=lab==='atomic'||home;
@@ -53,15 +56,15 @@ export function initializeNavigation(actions:{guide:()=>void;atomic?:(active:boo
   else document.querySelector('.atomic-stage')!.prepend($('atomic-scene'));
   if(lab==='atomic')$('atomic-utilities').append($('saved-tools'));
   else document.querySelector('.workspace-utilities')!.append($('saved-tools'));
-  $('workspace-name').textContent=items.find(([key])=>key===lab)?.[1]??'';
-  nav.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach(b=>{if(b.dataset.lab==='guide')return;const selected=b.dataset.lab===lab;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
+  $('workspace-name').textContent=items.find(([key])=>key===target)?.[1]??'';
+  nav.querySelectorAll<HTMLButtonElement>('[data-lab]').forEach(b=>{if(b.dataset.lab==='guide')return;const selected=b.dataset.lab===target;b.classList.toggle('active',selected);b.setAttribute('aria-pressed',String(selected));});
   actions.atomic?.(lab==='atomic'||home,route);
   if(lab!=='atomic'&&!home)cleanup=mounts.get(lab)?.($('lab-workspace'));else $('lab-workspace').replaceChildren();
-  document.title=`${items.find(([key])=>key===lab)?.[1]??'Workspace'} · Quantum Atom Lab`;
+  document.title=`${items.find(([key])=>key===target)?.[1]??'Workspace'} · Quantum Atom Lab`;
  };
  for(const [key,name] of items){const button=document.createElement('button');button.innerHTML=`<svg class="rail-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${navigationIcons[key]}"/></svg><span class="rail-label">${name}</span>`;button.title=name;button.setAttribute('aria-label',name);button.dataset.lab=key;button.onclick=()=>{
   if(key==='guide'){actions.guide();return;}if(current===key)return;
-  rememberRoute();const next=routeForLab(key as Lab);writeRoute(next,true);display(next);
+  rememberRoute();const next=key==='atomic'||key==='live'?atomicExperienceRoute(key==='live'):routeForLab(key as Lab);writeRoute(next,true);display(next);
  };nav.append(button);}
  $('atomic-workspace').before(nav);
  const toggle=$('nav-toggle');

@@ -4,6 +4,15 @@ const elementaryChargeC = 1.602176634e-19;
 const bohrMeters = 5.29177210544e-11;
 const lightMPerS = 299792458;
 
+/** Convert a laser control to frequency before the bounded RWA validation. */
+export function photonFrequency(value: number, unit: string, resonanceHz: number) {
+  if (!Number.isFinite(value)) throw new Error('Enter a finite laser value.');
+  if (unit==='wavelength') return lightMPerS*1e9/value;
+  if (unit==='energy') return value*elementaryChargeC/planckJs;
+  if (unit==='frequency') return value*1e12;
+  return resonanceHz+value*1e9;
+}
+
 export interface DriveInput {
   transitionHz: number;
   dipoleSquaredA0: number;

@@ -7,7 +7,7 @@ import { download } from '../services/export';
 export const atomicDisplayMarkup = `<details id="atomic-display" class="atomic-display" hidden>
   <summary>Particle styling &amp; clipping</summary>
   <p class="settings-note">Appearance settings affect only the display. Clipping and thresholds hide parts of the displayed field.</p>
-  <label>Cloud samples<select name="cloudCount"><option value="auto">Automatic</option><option value="standard">Standard (server)</option><option value="10000">10,000</option><option value="50000">50,000</option><option value="100000">100,000</option><option value="250000">250,000</option><option value="500000">500,000</option><option value="1000000">1,000,000</option></select></label>
+  <label data-orbital-sampling>Cloud samples<select name="cloudCount"><option value="auto">Automatic</option><option value="standard">Standard (server)</option><option value="10000">10,000</option><option value="50000">50,000</option><option value="100000">100,000</option><option value="250000">250,000</option><option value="500000">500,000</option><option value="1000000">1,000,000</option></select></label>
   <label data-cloud-detail>Sampling seed<input name="cloudSeed" type="number" min="0" max="4294967295" step="1" value="42" required></label>
   <label data-cloud-detail>Visible sample fraction<input name="fraction" type="range" min="0.05" max="1" step="0.05" value="1"></label>
   <label>Particle size<input name="pointSize" type="range" min="0.45" max="2.5" step="0.05" value="1"></label>
@@ -212,8 +212,20 @@ export class AtomicDisplay {
     this.caption.textContent = `${sampleText} · seed ${this.fields.cloudSeed.value} · repeated position measurements.`;
   }
 
+  visualStyle(extent: number) {
+    const { clip, offset, azimuth, elevation } = this.fields;
+    const distance = extent * Number(offset.value) / 100;
+    const az = Number(azimuth.value) * Math.PI / 180;
+    const el = Number(elevation.value) * Math.PI / 180;
+    const normal: [number, number, number] | undefined = clip.value === 'off' ? undefined : clip.value === 'custom'
+      ? [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)]
+      : [...axes[clip.value as keyof typeof axes]];
+    this.root.querySelector<HTMLOutputElement>('[name="clipDistance"]')!.value = `${Number(distance.toPrecision(4))} a₀`;
+    return {normal,distance,opacity:this.volumeOpacity,exposure:Number(this.fields.exposure.value),intensity:Number(this.fields.intensity.value)};
+  }
+
   private applyStyle() {
-    const { cloudCount, fraction, pointSize, brightness, clip, offset, azimuth, elevation } = this.fields;
+    const { cloudCount, fraction, pointSize, brightness, clip } = this.fields;
     const volume = this.volumeEnabled;
     cloudCount.disabled = !this.current?.allowDense || volume;
     const volumeButton = document.getElementById('volume-mode') as HTMLButtonElement;
@@ -231,13 +243,7 @@ export class AtomicDisplay {
     for (const field of this.root.querySelectorAll<HTMLElement>('[data-cloud-detail]')) field.hidden = !dense;
     this.root.querySelector<HTMLElement>('[data-clip-offset]')!.hidden = clip.value === 'off';
     this.root.querySelector<HTMLElement>('[data-clip-custom]')!.hidden = clip.value !== 'custom';
-    const distance = (this.current?.data.extent_a0 ?? 0) * Number(offset.value) / 100;
-    this.root.querySelector<HTMLOutputElement>('[name="clipDistance"]')!.value = `${Number(distance.toPrecision(4))} a₀`;
-    const az = Number(azimuth.value) * Math.PI / 180;
-    const el = Number(elevation.value) * Math.PI / 180;
-    const normal: [number, number, number] | undefined = clip.value === 'off' ? undefined : clip.value === 'custom'
-      ? [Math.cos(el) * Math.cos(az), Math.cos(el) * Math.sin(az), Math.sin(el)]
-      : [...axes[clip.value as keyof typeof axes]];
+    const {normal,distance} = this.visualStyle(this.current?.data.extent_a0 ?? 0);
     this.viewer.setClipping(normal, distance);
     this.viewer.setPointStyle(Number(pointSize.value), Number(brightness.value), Number(fraction.value), true,
       Number(this.fields.softness.value), Number(this.fields.intensity.value), Number(this.fields.exposure.value));

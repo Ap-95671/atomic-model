@@ -1,9 +1,10 @@
 import {$,esc} from '../components/dom';
 import {modal,closeModal} from '../components/dialog';
 import type {ElementData} from '../types';
-import {labNames,readRoute} from './route';
+import {atomicExperienceRoute,labNames,readRoute} from './route';
 
 const destinations=[
+ ['Live Atom','lab=atomic&experience=live','Complete electron configurations, probability sampling, Bohr and coherent evolution'],
  ['Atomic Explorer','lab=atomic','Atoms, electron configurations, orbitals'],
  ['Periodic Table','lab=periodic','Elements, properties, periodic trends and ground-state orbitals'],
  ['Orbital Comparison','lab=compare','Independent orbital cameras and common physical scale'],
@@ -52,7 +53,9 @@ export function initializeWorkspaceTools(getElements:()=>ElementData[],selectEle
    $('command-status').textContent=entries.length?`${entries.length} results`:'No matches. Try an element name or laboratory.';
    const buttons=[...$('command-results').querySelectorAll<HTMLButtonElement>('button')];
    const highlight=()=>{buttons.forEach((button,i)=>{button.classList.toggle('selected',i===selected);button.id=`command-result-${i}`;button.setAttribute('aria-selected',String(i===selected));});if(buttons.length)input.setAttribute('aria-activedescendant',buttons[selected].id);else input.removeAttribute('aria-activedescendant');};highlight();
-   buttons.forEach((button,i)=>button.onclick=()=>{const e=entries[i];closeModal();if(e.z)selectElement(e.z);else location.hash=e.hash;});
+   buttons.forEach((button,i)=>button.onclick=()=>{const e=entries[i];closeModal();if(e.z)selectElement(e.z);else if(e.hash==='lab=atomic&experience=live')location.hash=atomicExperienceRoute(true).toString();
+   else if(e.hash==='lab=atomic')location.hash=atomicExperienceRoute(false).toString();
+   else location.hash=e.hash;});
    input.onkeydown=e=>{
     if(e.key==='Escape'){e.preventDefault();closeModal();return;}
     if(!buttons.length)return;

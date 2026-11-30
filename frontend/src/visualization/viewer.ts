@@ -54,6 +54,7 @@ export class OrbitalViewer {
   private onVisibility = () => { if (!document.hidden) this.invalidate(); };
   private intersectionObserver: IntersectionObserver;
   private displayExtent = 1;
+  private liveScene = false;
   private blochArrow?:THREE.ArrowHelper;
   private structureFrame?: {center:THREE.Vector3;scale:number};
   private clipPlane = new THREE.Plane();
@@ -332,6 +333,7 @@ export class OrbitalViewer {
     if (group === this.orbitals) this.denseCloud = undefined;
     for (const child of [...group.children]) {
       group.remove(child);
+      if (child instanceof THREE.InstancedMesh) child.dispose();
       child.traverse((obj) => {
         const mesh = obj as THREE.Mesh;
         if (mesh.geometry) mesh.geometry.dispose();
@@ -498,6 +500,85 @@ export class OrbitalViewer {
     this.invalidate();
   }
 
+  get renderVisible() { return this.onScreen && !!this.container.getClientRects().length; }
+
+  beginLiveScene(atom: Species, extentA0: number, frame: boolean, wide = false) {
+    const first = !this.fitDirection;
+    this.clear(this.orbitals);
+    this.clear(this.nodes);
+    this.orbitals.visible = true;
+    this.nodes.visible = true;
+    this.data = null;
+    this.liveScene = true;
+    this.displayExtent = extentA0;
+    this.makeNucleus(atom);
+    this.frameOrbital(wide?2:0,0,extentA0,first,false);
+    if (frame && !first) this.fitOrbital();
+    this.updateClipping();
+    this.invalidate();
+  }
+
+  endLiveScene() {
+    if (!this.liveScene) return;
+    this.liveScene = false;
+    this.clear(this.orbitals);
+    this.clear(this.nodes);
+    this.nucleus.scale.setScalar(1);
+    this.updateClipping();
+    this.invalidate();
+  }
+
+  approximateNucleusScale(radiusA0: number, frameExtentA0: number) {
+    let radius = .001;
+    for(const child of this.nucleus.children) {
+      const sphere=(child as THREE.Mesh<THREE.SphereGeometry>).geometry;
+      radius=Math.max(radius,child.position.length()+(sphere.parameters?.radius??.055));
+    }
+    this.nucleus.scale.setScalar((4*radiusA0/frameExtentA0)/radius);
+  }
+
+  addLiveIndicator(direction: [number,number,number], color: number) {
+    const vector=new THREE.Vector3(...direction).normalize();
+    const arrow=new THREE.ArrowHelper(vector,vector.clone().multiplyScalar(-3.15),1.15,color,.24,.14);
+    this.nodes.add(arrow);
+    this.invalidate();
+    return (visible: boolean)=>{arrow.visible=visible;this.invalidate();};
+  }
+
+  setDenseColor(phaseMode: 0 | 1 | 2) {
+    if (this.denseCloud) this.denseCloud.material.uniforms.phaseMode.value = phaseMode;
+    this.invalidate();
+  }
+
+  setValenceContrast(gain: number) {
+    if (this.denseCloud) this.denseCloud.material.uniforms.valenceGain.value=gain;
+    this.invalidate();
+  }
+
+  /** One set of buffers for the complete configuration or time-varying field. */
+  beginLiveWeighted(points: Float32Array) {
+    const count = points.length / 3;
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute('position',new THREE.BufferAttribute(points,3));
+    const colors = new THREE.BufferAttribute(new Float32Array(count),1).setUsage(THREE.DynamicDrawUsage);
+    const weights = new THREE.BufferAttribute(new Float32Array(count),1).setUsage(THREE.DynamicDrawUsage);
+    geometry.setAttribute('orbitalPhase',colors);
+    geometry.setAttribute('sampleWeight',weights);
+    const material = this.pointMaterial(true,true);
+    material.uniforms.sampleGain.value = .9;
+    const mesh = new THREE.Points(geometry,material);
+    mesh.scale.setScalar(4/this.displayExtent);
+    this.orbitals.add(mesh);
+    this.updateClipping();
+    return (density: Float32Array, phaseAngles: Float32Array, colorByPhase: boolean)=>{
+      weights.set(density);
+      colors.set(phaseAngles);
+      weights.needsUpdate=colors.needsUpdate=true;
+      material.uniforms.phaseMode.value=colorByPhase?2:0;
+      this.invalidate();
+    };
+  }
+
   setClipping(normal: [number, number, number] | undefined, offsetA0 = 0) {
     this.clip = normal ? { normal, offsetA0 } : undefined;
     this.updateClipping();
@@ -505,10 +586,10 @@ export class OrbitalViewer {
   }
 
   private updateClipping() {
-    const active = this.clip && this.data;
+    const active = this.clip && (this.data || this.liveScene);
     this.renderer.localClippingEnabled = Boolean(active);
-    if (this.clip && this.data) {
-      const unitsPerA0 = 4 / (this.displayExtent * this.data.length_scale_a0);
+    if (active && this.clip) {
+      const unitsPerA0 = 4 / (this.displayExtent * (this.data?.length_scale_a0 ?? 1));
       this.clipPlane.set(new THREE.Vector3(...this.clip.normal).normalize(), -this.clip.offsetA0 * unitsPerA0);
     }
     for (const child of [...this.orbitals.children, ...this.nodes.children]) {
@@ -517,9 +598,9 @@ export class OrbitalViewer {
     }
   }
 
-  private pointMaterial(dense: boolean) {
+  private pointMaterial(dense: boolean, weighted = false) {
     return new THREE.ShaderMaterial({
-      defines: dense ? { DENSE_CLOUD: 1 } : {},
+      defines: weighted ? { DENSE_CLOUD: 1, WEIGHTED_CLOUD: 1 } : dense ? { DENSE_CLOUD: 1 } : {},
       uniforms: {
         opacity: { value: this.opacity },
         pointSize: { value: this.pointSize },
@@ -529,6 +610,7 @@ export class OrbitalViewer {
         exposure: { value: this.exposure },
         pixelRatio: { value: this.renderer.getPixelRatio() },
         sampleGain: { value: 1 },
+        valenceGain: { value: 1 },
         phaseMode: { value: this.phase ? (this.complex ? 2 : 1) : 0 },
         positiveColor: { value: positive },
         negativeColor: { value: negative },
@@ -538,16 +620,24 @@ export class OrbitalViewer {
         uniform float pointSize;
         uniform float pixelRatio;
         varying vec3 vColor;
+        varying float vValenceGain;
+        #ifdef WEIGHTED_CLOUD
+          attribute float sampleWeight;
+          varying float vWeight;
+        #endif
         #ifdef DENSE_CLOUD
           attribute float orbitalPhase;
           uniform int phaseMode;
+          uniform float valenceGain;
           uniform vec3 positiveColor;
           uniform vec3 negativeColor;
         #else
           attribute vec3 color;
         #endif
         void main() {
+          vValenceGain = 1.0;
           #ifdef DENSE_CLOUD
+            if(orbitalPhase>=6.2831853) vValenceGain=valenceGain;
             vColor = positiveColor;
             if (phaseMode == 1 && cos(orbitalPhase) < 0.0) vColor = negativeColor;
             if (phaseMode == 2) {
@@ -557,6 +647,9 @@ export class OrbitalViewer {
             }
           #else
             vColor = color;
+          #endif
+          #ifdef WEIGHTED_CLOUD
+            vWeight = sampleWeight;
           #endif
           vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPosition;
@@ -572,13 +665,21 @@ export class OrbitalViewer {
         uniform float exposure;
         uniform float sampleGain;
         varying vec3 vColor;
+        varying float vValenceGain;
+        #ifdef WEIGHTED_CLOUD
+          varying float vWeight;
+        #endif
         void main() {
           #include <clipping_planes_fragment>
           float radius = length(gl_PointCoord - 0.5) * 2.0;
           if (radius > 1.0) discard;
           float falloff = (1.0 - smoothstep(0.42, 1.0, radius)) * exp(-softness * radius * radius);
           vec3 color = mix(vec3(dot(vColor, vec3(0.2126, 0.7152, 0.0722))), vColor, colorIntensity);
-          gl_FragColor = vec4(color * brightness * exp2(exposure), opacity * sampleGain * falloff);
+          float alpha = min(.98, opacity * sampleGain * falloff * vValenceGain);
+          #ifdef WEIGHTED_CLOUD
+            alpha *= vWeight;
+          #endif
+          gl_FragColor = vec4(color * brightness * exp2(exposure), alpha);
           #include <colorspace_fragment>
         }`,
       clipping: true,
@@ -627,15 +728,15 @@ export class OrbitalViewer {
     this.lastMotionFrame = this.smoothFrames = this.slowFrames = 0;
     this.orbitals.add(cloud);
     this.updateClipping();
-    return (xyz: Float32Array, phase: Float32Array) => {
+    return (xyz: Float32Array, phase: Float32Array, offset = this.denseLoaded) => {
       if (this.denseCloud !== cloud) return;
-      positions.set(xyz, this.denseLoaded * 3);
-      phases.set(phase, this.denseLoaded);
-      positions.addUpdateRange(this.denseLoaded * 3, xyz.length);
-      phases.addUpdateRange(this.denseLoaded, phase.length);
+      positions.set(xyz, offset * 3);
+      phases.set(phase, offset);
+      positions.addUpdateRange(offset * 3, xyz.length);
+      phases.addUpdateRange(offset, phase.length);
       positions.needsUpdate = phases.needsUpdate = true;
       if (!this.denseLoaded) for (const layer of this.orbitals.children) layer.visible = layer === cloud;
-      this.denseLoaded += phase.length;
+      this.denseLoaded = Math.max(this.denseLoaded, offset + phase.length);
       this.updateCloudDrawRange();
       this.invalidate();
     };

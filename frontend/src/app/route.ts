@@ -6,6 +6,13 @@ export function readRoute(){const p=new URLSearchParams(location.hash.slice(1));
 export function writeRoute(p:URLSearchParams,push=false){const hash='#'+p.toString();if(location.hash!==hash)history[push?'pushState':'replaceState'](null,'',location.pathname+location.search+hash);rememberRoute();}
 export function rememberRoute(){const p=readRoute();visited.set(p.get('lab')!,p.toString());}
 export function routeForLab(lab:Lab){return new URLSearchParams(visited.get(lab)??`lab=${lab}`);}
+/** Both atomic experiences share species, camera and display session parameters. */
+export function atomicExperienceRoute(live: boolean) {
+ const current=readRoute();
+ const route=current.get('lab')==='atomic'?current:routeForLab('atomic');
+ if(live)route.set('experience','live');else route.delete('experience');
+ return route;
+}
 export function toolKey(scope:string){return scope==='qc'?'sub':'tool';}
 export function selectTool(scope:string,value:string,push=true){const p=readRoute();p.set(toolKey(scope),value);if(scope!=='qc')p.delete('sub');p.delete('session');p.delete('params');p.delete('view');p.delete('rightCamera');writeRoute(p,push);}
 function parameterKey(key:string){const p=readRoute();return `qal-session-v1:${p.get('lab')}:${p.get('tool')??''}:${p.get('sub')??''}:${key}`;}

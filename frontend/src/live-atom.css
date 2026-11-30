@@ -1,0 +1,114 @@
+.live-only { display: none; }
+.live-experience .live-only { display: block; }
+.live-experience .orbital-only,
+.live-experience .orbital-only-inline,
+.live-experience [data-orbital-sampling],
+.live-experience [data-cloud-detail] { display: none !important; }
+.live-mode-row { display: flex; align-items: center; gap: 7px; }
+.workspace-experience, .live-mode-row select {
+  padding: 4px 8px;
+  min-height: 30px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--panel);
+}
+.workspace-experience { font-weight: 620; white-space: nowrap; }
+.workspace-experience:hover { background: var(--raised); }
+.live-mode-row label { display: flex !important; align-items: center; gap: 5px; font-size: 11px; }
+.live-mode-row label:not(.live-experience *) { display: none !important; }
+.live-status, .live-timeline {
+  flex: none;
+  padding: 5px 12px;
+  color: var(--ink-secondary);
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  font-size: 11px;
+}
+.live-status:empty { display: none; }
+.live-inline-controls, .live-sampling-playback, .live-timeline .playback {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+}
+.live-inline-controls label, .live-sampling-playback label, .live-timeline label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  margin: 0;
+  color: var(--ink-secondary);
+}
+.live-inline-controls input, .live-inline-controls select, .live-timeline select, .live-timeline button, .live-inline-controls button {
+  min-height: 29px;
+  padding: 4px 6px;
+  font-size: 11px;
+  color: var(--ink);
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+}
+.live-inline-controls input { width: 85px; }
+.live-inline-controls select { max-width: 180px; }
+.live-timeline input[type="range"] { min-width: 55px; width: min(150px,20vw); }
+.live-config-string { font: 12px/1.8 ui-monospace,monospace; color: var(--ink); margin-bottom: 6px; }
+.live-filter-buttons { display: flex; flex-wrap: wrap; gap: 5px; margin-block: 9px; }
+.live-filter-buttons button, .live-shell-controls button {
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  background: var(--panel);
+  min-height: 27px;
+  padding: 3px 6px;
+  font-size: 10px;
+}
+.live-filter-buttons button:hover, .live-shell-controls button:hover { background: var(--raised); }
+.live-number { font: 11px/1.5 ui-monospace,monospace; color: var(--ink); margin-block: 8px; }
+.live-shell-tree details { border-top: 1px solid var(--border); padding: 7px 0; }
+.live-shell-tree summary { cursor: pointer; font-size: 12px; font-weight: 640; color: var(--ink); }
+.live-shell-tree summary span { color: var(--muted); margin-left: 5px; font: 10px ui-monospace,monospace; }
+.live-shell-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px; margin-block: 5px; }
+.live-shell-controls label, .live-subshell label { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; color: var(--ink-secondary); }
+.live-subshell { margin: 5px 0 8px; }
+.live-swatch { width: 7px; height: 7px; border-radius: 50%; background: var(--swatch); }
+.live-orbital-boxes { display: flex; flex-wrap: wrap; gap: 4px; margin: 3px 0 0 13px; }
+.live-orbital-boxes button { background: var(--panel); border: 1px dashed var(--border); border-radius: 3px; min-width: 24px; min-height: 30px; font-size: 11px; line-height: 1.1; padding: 2px; }
+.live-orbital-boxes button[aria-pressed="true"] { background: var(--accent-soft); border-style: solid; border-color: var(--line-strong); }
+.live-orbital-boxes small { display: block; color: var(--muted); font: 8px ui-monospace,monospace; }
+.live-comparison { display: grid; gap: 4px; font-size: 11px; }
+.live-comparison dt { font-weight: 630; }
+.live-comparison dd { margin: 0 0 5px; color: var(--muted); overflow-wrap: anywhere; }
+.live-analysis-summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 9px 16px; margin-bottom: 10px; font-size: 12px; }
+.live-analysis-summary span { font: 11px/1.5 ui-monospace,monospace; }
+#live-analysis .lab-table-scroll { max-height: 215px; overflow: auto; }
+#live-analysis summary { cursor: pointer; }
+#live-analysis .subtle { margin-top: 10px; }
+#live-inspector .quantum-grid { margin-top: 8px; }
+#home-scene .live-timeline, #home-scene .live-status { display: none !important; }
+.hero-visual-header label, .home-preview-actions label { display: inline-flex; align-items: center; gap: 5px; }
+.hero-visual-header { flex-wrap: wrap; }
+.hero-visual-header label { color: var(--scene-muted); }
+.hero-visual-header label select { max-width: 100%; }
+.home-preview-actions { display: flex; gap: 7px; flex-wrap: wrap; align-items: center; padding: 7px 12px; color: var(--scene-muted); border-bottom: 1px solid var(--scene-line); font-size: 11px; }
+.home-preview-actions button, .home-preview-actions select { color: var(--scene-text); min-height: 27px; background: var(--scene-panel); border: 1px solid var(--scene-line); border-radius: 4px; padding: 3px 7px; }
+.home-preview-actions input { accent-color: var(--scene-text); }
+#home-scene .live-experience .view-toolbar { display: none; }
+body.immersive :is(#live-timeline,#live-status,#live-analysis) { display: none; }
+@media (max-width:720px) {
+  .live-mode-row label { flex-wrap: wrap; }
+  .live-inline-controls { max-height: 130px; overflow-y: auto; }
+  .live-sampling-playback output { width: auto; }
+  .live-timeline button, .workspace-experience, .live-mode-row select { min-height: 33px; }
+  #home-scene .viewport { height: 270px; }
+}
+.live-experience #legend,
+.live-experience .scene-settings .toggle-row:has(#nucleus) { display: none !important; }
+.home-preview-actions select { width: auto; max-width: 145px; }
+.live-timeline .playback select { width: auto; }
+.live-timeline .playback .playback-loop input { width: 24px; min-width: 24px; }
+#live-analysis .drive-levels { display: grid; gap: 4px; margin: 8px 0; padding: 8px; border: 1px solid var(--border); }
+#live-analysis .drive-levels > div { display: flex; justify-content: space-between; }
+#live-analysis .drive-levels figcaption { color: var(--muted); font: 11px ui-monospace,monospace; }

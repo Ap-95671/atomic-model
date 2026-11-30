@@ -37,6 +37,7 @@ export interface Species extends ElementData {
   neutrons: number;
   electrons: number;
   one_electron: boolean;
+  nuclear_mass_u?: number;
   isotope: Isotope;
   isotopes: Isotope[];
   electronic: {
