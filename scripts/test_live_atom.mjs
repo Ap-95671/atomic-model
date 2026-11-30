@@ -39,8 +39,9 @@ same(model.electronCount(model.completeConfiguration(atom(26,2)).filter(s=>s.val
 same(model.electronCount(model.completeConfiguration(atom(92)).filter(s=>s.valence)),6);
 same(model.completeConfiguration(atom(6,-2)),[]);
 const hydrogen=atom(1), h=model.completeConfiguration(hydrogen);
-const prepared=model.completeConfiguration(model.preparedSpecies(hydrogen,[[2,1,0,.5]]));
+const prepared=model.completeConfiguration(model.preparedSpecies(hydrogen,[[2,1,0,-.5]]));
 same(prepared.map(model.orbitalKey),['2,1,0']);
+same(prepared[0].spins,[-.5]);
 const scale=h[0].scaleA0;
 const density=model.densityEvaluator(h);
 const q99=model.configurationQuantile(h,.99)/scale;

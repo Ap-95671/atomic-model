@@ -8,6 +8,7 @@ export interface ElectronContribution {
   l: number;
   m: number;
   occupancy: number;
+  spins: number[];
   charge: number;
   scaleA0: number;
   valence: boolean;
@@ -44,7 +45,7 @@ export function completeConfiguration(atom: Species): ElectronContribution[] {
     }
     const charge = atom.one_electron ? atom.z : Math.max(.1, atom.z - shielding);
     const valence = n >= period || ((transition || hasF) && l === 2 && n === period - 1) || (hasF && l === 3 && n === period - 2);
-    return {n,l,m,occupancy:spins.length,charge,scaleA0:massFactor/charge,valence};
+    return {n,l,m,occupancy:spins.length,spins:[...spins],charge,scaleA0:massFactor/charge,valence};
   });
   if (electronCount(states) !== atom.electrons) throw new Error('The reference occupancy does not match the selected ion’s electron count.');
   return states;

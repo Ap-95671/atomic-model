@@ -166,7 +166,7 @@ export class LiveAtom {
       const entries = [...new Set(shell.map(subshellName))].map(name=>{
         const orbitals = shell.filter(s=>subshellName(s)===name);
         return `<div class="live-subshell"><label><input type="checkbox" data-live-subshell="${name}" checked><span class="live-swatch" style="--swatch:${shellSwatch(n,orbitals[0].l)}"></span>${name}<sup>${electronCount(orbitals)}</sup></label>
-        <div class="live-orbital-boxes">${orbitals.map(state=>`<button type="button" data-live-orbital="${orbitalKey(state)}" aria-pressed="true" aria-label="${name}, basis index ${state.m}, ${state.occupancy} electrons" title="${name} · index ${state.m} · ${state.occupancy} e⁻ · Shift-click to isolate">${state.occupancy===2?'↑↓':'↑'}<small>${state.m}</small></button>`).join('')}</div></div>`;
+        <div class="live-orbital-boxes">${orbitals.map(state=>`<button type="button" data-live-orbital="${orbitalKey(state)}" aria-pressed="true" aria-label="${name}, basis index ${state.m}, ${state.occupancy} electrons" title="${name} · index ${state.m} · ${state.occupancy} e⁻ · Shift-click to isolate">${state.spins.map(spin=>spin>0?'↑':'↓').join('')}<small>${state.m}</small></button>`).join('')}</div></div>`;
       }).join('');
       return `<details ${shell.some(s=>s.valence)||this.model.length<7?'open':''}><summary>Shell ${n} <span>${electronCount(shell)} e⁻</span></summary><div class="live-shell-controls"><button data-live-shell="${n}" type="button">Isolate shell</button><label><input type="checkbox" data-live-shell-visible="${n}" checked> Show shell</label></div>${entries}</details>`;
     }).join('');
