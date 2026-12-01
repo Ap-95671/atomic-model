@@ -20,10 +20,11 @@ Quantum Atom Lab is an interactive computational laboratory for atomic orbitals,
 | --- | --- | --- |
 | Live Atom and Atomic Explorer | Explore all 118 neutral reference configurations and supported ions, isolate occupied shells or orbitals, view combined density, sample probability clouds, inspect nodes and phase, and compare one-electron states | Shares the browser Live Atom engine. Local API also supports single-orbital scientific calculations and higher field-grid options |
 | Periodic Explorer and Orbital Comparison | Plot seven source-backed properties, inspect missing values, export CSV, and compare two orbital views on a shared scale | Same core workflows |
-| Molecular Lab and Computational Chemistry | Calculate H₂⁺ LCAO bonding, explore 10 qualitative MO diagrams, inspect source structures and four labeled recorded HF/STO-3G datasets | Optional PySCF for bounded HF/DFT, geometry, vibrations, selected correlated methods and electronic response. Also includes small-system molecular dynamics |
+| Molecular Lab and Computational Chemistry | Calculate H₂⁺ LCAO bonding, explore 10 qualitative MO diagrams, inspect source structures and four labeled recorded HF/STO-3G datasets | Optional PySCF for bounded HF/DFT, geometry, vibrations, selected correlated methods and electronic response. |
 | Quantum Dynamics, Spectroscopy and Optics | Bounded 1D/2D spatial propagation, selected coherent one-electron states, hydrogenic E1 transitions, optical Bloch demonstrations and line spectra | Bounded cancellable 3D spatial propagation, additional eigenstate superpositions and local numerical field tools |
 | Quantum Experiments and Computing | Seeded Born measurements, ideal circuits up to four qubits, and browser-supported demonstrations | Local tunneling and field tools, supported Lindblad qubit evolution and H₂ VQE. Some workflows need optional chemistry dependencies |
 | Materials and Atomic Theory | Chain, square and honeycomb tight-binding models, eight historical comparisons, a classical Rutherford scattering illustration and a de Broglie ring | Models retain their documented scope |
+| New browser laboratories | Slit diffraction, stationary barriers, Bell and Stern–Gerlach experiments, a harmonic oscillator, replayable diatomic dynamics, ideal crystal cells and chain phonons | The same numerical models run in the local application |
 | Research tools and SDK | Shareable views, device-local presets and model-specific CSV, JSON, image and supported video exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
 
 Analytical one-electron models use Coulomb wavefunctions. Numerical tools report method and grid or basis limits. Many-electron orbital shapes use screened effective charges, and recorded molecular results retain their original geometry, method and basis. Historical demonstrations illustrate the assumptions of earlier theories.
@@ -33,6 +34,19 @@ Analytical one-electron models use Coulomb wavefunctions. Numerical tools report
 **Launch Live Atom** opens the complete occupied reference configuration for the selected element. Display a shell, subshell or orbital, isolate core or valence contributions, or inspect the occupancy-weighted density with clipping and volumetric rendering. Adjust sample count, colors, scale and view controls, then enter fullscreen or immersive mode for a larger canvas.
 
 Live sampling refreshes repeated position draws from a probability distribution. It does not represent an electron trajectory. The Bohr view displays explicitly historical schematic orbits. Supported one-electron superpositions evolve coherently, and selected photon and weak-field demonstrations expose their units and assumptions. The many-electron density is a sum of independent normalized orbitals with Slater screening. It omits self-consistent relaxation, correlation and relativistic corrections. [Live Atom methods and controls](docs/LIVE_ATOM.md)
+
+## Try a quantitative experiment
+
+- Open **Quantum Experiments → Double slit**. Step through simulated detections,
+  then select distinguishable path markers and compare the intensity profiles.
+- Open **Quantum Dynamics → Numerical wave propagation**. Select a custom
+  potential and run the half-time-step comparison.
+- Open **Scientific Validation** to rerun and export analytical benchmark
+  comparisons with tolerance explanations.
+
+[Quantum experiment models](docs/QUANTUM_EXPERIMENTS.md) ·
+[Molecular dynamics](docs/MOLECULAR_DYNAMICS.md) ·
+[Crystal geometry and phonons](docs/MATERIALS_LAB.md)
 
 ## Architecture
 

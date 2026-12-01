@@ -56,3 +56,30 @@ interpreted as scattering coefficients only after separation, away from
 wraparound or absorption. Energy drift measures the stated discretization,
 while independent phase and grid refinement tests guard physical error. See
 [scientific validation](SCIENTIFIC_VALIDATION.md) and [the spectral method](https://doi.org/10.1016/0021-9991(82)90091-2).
+
+## Custom potentials and numerical comparison
+
+The 1D/2D worker also supports finite square wells, softened Coulomb wells
+and custom static potentials. The Coulomb model uses
+V = −A/√(x² + y² + s²) with softness s > 0. In the formula editor x and y
+are in a₀, y = 0 in 1D, and the result is in Eₕ. For example,
+`0.125*(x^2+y^2)` gives a harmonic potential with ω = 0.5 in atomic
+units. The editor accepts explicit arithmetic, parentheses and the documented
+math functions. The tokenizer limits expressions to 256 characters and
+128 tokens. Grid sampling rejects nonfinite values and custom
+magnitudes exceeding 1,000 Eₕ. Configured driving remains separate.
+
+For static 1D Dirichlet runs, Sturm counts and bisection find the lowest
+six eigenvalues of the tridiagonal Hamiltonian. Shifted inverse iteration
+recovers the normalized ground eigenvector and the application reports
+‖Hψ−Eψ‖₂. The result describes the grid Hamiltonian. Resolving a narrow
+well or avoiding box-boundary effects requires spatial refinement.
+
+Optional time-step convergence runs a second worker with half the requested
+step on the **same** grid. Both runs obey the original per-run step and
+deadline limits. The second pass retains only its final frame for comparison.
+The diagnostic compares the final complex states after aligning their global
+phases, and separately integrates the absolute difference of their densities.
+With absorbing boundaries these metrics include the effects of differing
+survival probabilities. They measure time-discretization sensitivity on
+the chosen grid.

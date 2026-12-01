@@ -1,5 +1,16 @@
 # Changelog
 
+## Quantum physics and materials development increment
+
+- Added browser labs for slit diffraction, stationary scattering, Bell–CHSH,
+  spin measurements and harmonic oscillator states.
+- Added bounded custom potential expressions, a Dirichlet ground-state and
+  spectrum comparison, and optional time-step refinement.
+- Added harmonic diatomic molecular dynamics with trajectory replay, ideal
+  crystal cells and CIF export, and monoatomic and diatomic lattice vibrations.
+- Added a Scientific Validation laboratory with reproducible numerical checks
+  and CSV/JSON exports.
+
 ## Workspace and Live Atom development preview
 
 ### Added

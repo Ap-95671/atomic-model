@@ -6,6 +6,13 @@ provides them. Atomic Explorer additionally records camera, styling, sampling
 seed and clip-plane settings in its route. The [experimental Python SDK](PYTHON_SDK.md)
 provides reusable numerical interfaces and example scripts.
 
+## Diatomic trajectory replay
+
+The Diatomic dynamics tool exports a versioned trajectory with units,
+solver settings, seed, retained frames and energy diagnostics. The same tool
+imports supported versions and recomputes the trajectory from its validated
+settings. See [Molecular Dynamics](MOLECULAR_DYNAMICS.md).
+
 ## Portable experiment continuation
 
 Introduce a versioned, bounded experiment file with stable identifiers for the

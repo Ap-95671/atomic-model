@@ -21,6 +21,31 @@ The hosted Actions conclusions for this candidate appear on
 [draft PR #12](https://github.com/Ap-95671/atomic-model/pull/12/checks).
 [Live Atom validation and benchmark details](LIVE_ATOM.md#verification-and-performance)
 
+## Quantum experiments, numerical dynamics and materials
+
+Open **Scientific Validation** to run ten offline analytical cases and export
+their inputs, reference values, absolute and relative errors and tolerance
+rationale. Run `npm --prefix frontend run test:science` for the broader
+scripted numerical tests. The [development report](QUANTUM_LAB_4_LAB_INCREMENT.md)
+records observed errors, performance, scope and browser coverage.
+
+NIST ASD publishes versioned critically evaluated atomic data. CCCBDB
+SRD 101 release 22 publishes experimental and computed chemistry references
+with separate contributors and methods. MolSSI QCArchive provides
+versioned server APIs and offline dataset views, with permissions and
+provenance to verify per selected published dataset. IAEA LiveChart
+documents an API sourced from ENSDF and other contributing evaluations.
+The application links to these databases. This increment uses analytical
+cases and CODATA constants. Any later bundled record selection needs
+dataset-specific attribution, version, redistribution review and a checksum.
+
+[NIST ASD](https://www.nist.gov/pml/atomic-spectra-database) ·
+[NIST CCCBDB](https://cccbdb.nist.gov/) ·
+[NIST use terms](https://www.nist.gov/copyrights-disclaimers) ·
+[QCArchive dataset views](https://docs.qcarchive.molssi.org/user_guide/datasets/caching.html) ·
+[IAEA LiveChart API](https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html) ·
+[IAEA use terms](https://nucleus.iaea.org/Pages/Others/Terms-Of-Use.aspx)
+
 ## Historical scientific records
 
 ## Numerical propagation and open-system optics continuation

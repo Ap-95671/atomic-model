@@ -1,5 +1,12 @@
 # Scientific methods
 
+The browser labs for [slit diffraction, barrier scattering, spin and the
+harmonic oscillator](QUANTUM_EXPERIMENTS.md) document their equations and
+approximations. The numerical [wave propagation guide](QUANTUM_DYNAMICS.md)
+covers custom potentials, eigenstates and refinement. See the
+[molecular dynamics](MOLECULAR_DYNAMICS.md) and
+[materials science](MATERIALS_LAB.md) guides for their models and units.
+
 ## Occupancy-weighted full-atom density
 
 For the complete configuration Live Atom computes the sum of normalized
