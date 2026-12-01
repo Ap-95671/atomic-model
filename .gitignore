@@ -25,3 +25,10 @@ env/
 *.tsbuildinfo
 build/
 dist/
+
+frontend/test-results/
+frontend/playwright-report/
+
+*.egg-info/
+
+frontend/dist-pages/
