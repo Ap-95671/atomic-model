@@ -23,19 +23,35 @@ PRs [#1](https://github.com/Ap-95671/atomic-model/pull/1) and [#11](https://gith
 
 ## Project and repository settings
 
-The repository links to [Quantum Atom Lab Project #4](https://github.com/users/Ap-95671/projects/4).
-It has one public table view, existing statuses and historical PR items.
-The repository REST credential allows issue and administration writes. GitHub
-GraphQL rejects Projects v2 metadata access without `read:project`; project
-mutations require `project`. Keep using this Board ID when configuring views
-or adding the new issues. Use the six [milestones](https://github.com/Ap-95671/atomic-model/milestones)
-and their issue metadata to organize the Project once write access is available.
-Suggested board statuses are Backlog, Planned, In Progress, In Review,
-Scientific Validation, Ready for Release, Done and Blocked. A table can display
-priority, category, milestone, validation status, execution mode, complexity
-and assignee. A roadmap can group by milestone without inventing dates.
+The repository uses the existing [Quantum Atom Lab Project #4](https://github.com/users/Ap-95671/projects/4).
+It contains the integration draft and eight new issues, in addition to its
+previous PR items. Its [Issue Table](https://github.com/users/Ap-95671/projects/4/views/1)
+shows status, milestone, priority, category, scientific validation, execution
+mode, estimated complexity and assignee. Issue statuses and priorities reflect
+the backlog; estimates and assignees are open. The
+[Kanban view](https://github.com/users/Ap-95671/projects/4/views/2) retains the
+standard Status field and uses Backlog, Planned, In Progress, In Review,
+Scientific Validation, Ready for Release, Done and Blocked. The
+[Roadmap view](https://github.com/users/Ap-95671/projects/4/views/3) groups by
+milestone and sorts by priority. Its timeline is undated while the six
+[milestones](https://github.com/Ap-95671/atomic-model/milestones) have no approved
+due dates. The signed-in maintainer UI saved the Project configuration when the
+API credential lacked Projects v2 scopes.
 
-Secret scanning and push protection were enabled. Dependabot alerts and security
-updates were disabled and there was no dependency-update configuration.
-The release audit found no published releases, tags or approved project
-license. Private reports can follow the repository’s [security policy](../SECURITY.md).
+The repository About section now links the public application and uses 20
+science and technology topics. GitHub serves the
+[repository social preview](screenshots/social-preview.png), based on an
+actual Live Atom capture. Secret scanning and push protection were enabled.
+Dependabot alerts, security updates and private vulnerability reporting were
+disabled at audit. There was no dependency-update configuration. See the
+[security policy](../SECURITY.md) for private disclosure instructions.
+
+The [development-candidate CI run](https://github.com/Ap-95671/atomic-model/actions/runs/46555624677)
+passed core, chemistry/browser, public container and static Pages jobs at
+`f73101122feccbe2933675687ad7959f76c587fc`. The previous development tip's
+static browser check had stalled during a million-point transfer on the
+Linux runner. The candidate caps progressive redraws while retaining the
+final million-point assertion.
+
+The release audit found zero published releases or tags and no approved
+project license. The draft release awaits owner review.

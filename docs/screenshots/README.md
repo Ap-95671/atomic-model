@@ -15,6 +15,7 @@ samples from the occupied reference configuration.
 | Historical comparison | [Rutherford and quantum mechanics](atomic-theory.webp) |
 
 The [1280 × 640 social card](social-preview.png) pairs project branding with a
-crop of the real iron viewport. A repository administrator can upload it under
+crop of the real iron viewport. GitHub uses this image as the repository preview.
+A repository administrator can replace it under
 [Settings → General → Social preview](https://github.com/Ap-95671/atomic-model/settings),
 using **Edit → Upload an image**.

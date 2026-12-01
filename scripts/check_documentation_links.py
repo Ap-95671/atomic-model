@@ -15,6 +15,8 @@ ENTRY_POINTS = (
     "docs/SCIENTIFIC_VALIDATION.md",
     "docs/USER_GUIDE.md",
     "docs/RELEASE_PROCESS.md",
+    "docs/REPOSITORY_AUDIT.md",
+    "docs/SCIENTIFIC_METHODS.md",
     "docs/DEVELOPMENT_PREVIEW.md",
     "docs/screenshots/README.md",
 )

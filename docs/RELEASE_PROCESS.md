@@ -14,7 +14,9 @@ The package manifests use the historical alpha version `3.0.0a1` / `3.0.0-alpha.
 Production source is `codex/cloudflare-pages-demo`. Obtain owner authorization before merging a verified candidate into that branch. Cloudflare Pages builds from `frontend` with `npm ci && npm run build:pages` and publishes `dist-pages`. Record the exact merge SHA and the preceding deploy for rollback. Observe the independent HTTPS workflow and verify the expected SHA, CSP and immutable dataset hashes.
 
 ```bash
-node scripts/check_public_build.mjs https://quantum-atom-lab-ap95671.pages.dev/ <full-production-commit-sha>
+git fetch origin codex/cloudflare-pages-demo
+production_sha=$(git rev-parse FETCH_HEAD)
+node scripts/check_public_build.mjs https://quantum-atom-lab-ap95671.pages.dev/ "$production_sha"
 QAL_STATIC_TEST=1 QAL_TEST_URL=https://quantum-atom-lab-ap95671.pages.dev npm --prefix frontend run test:e2e
 ```
 
