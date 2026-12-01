@@ -1,10 +1,13 @@
-export type Potential = 'free' | 'harmonic' | 'barrier' | 'double-well' | 'double-slit';
+import { parsePotential } from './expression';
+
+export type Potential = 'free' | 'harmonic' | 'barrier' | 'double-well' | 'double-slit' | 'finite-well' | 'soft-coulomb' | 'custom';
 export interface Config {
   dimension: 1 | 2;
   method: 'fft' | 'cn';
   boundary: 'periodic' | 'hard-wall' | 'absorbing';
   initial: 'gaussian' | 'box';
   potential: Potential;
+  expression?: string;
   grid: number;
   length: number;
   duration: number;
@@ -50,13 +53,15 @@ export interface Result {
   maxNormError: number;
   maxEnergyChange: number | null;
   warnings: string[];
+  potential: Float64Array;
+  eigen?: {energies: number[]; state: Float64Array; residual: number};
 }
 
 export function checkConfig(c: Config) {
   if (![1, 2].includes(c.dimension) || !['fft', 'cn'].includes(c.method) ||
       !['periodic', 'hard-wall', 'absorbing'].includes(c.boundary) ||
       !['gaussian', 'box'].includes(c.initial) ||
-      !['free', 'harmonic', 'barrier', 'double-well', 'double-slit'].includes(c.potential)) {
+      !['free', 'harmonic', 'barrier', 'double-well', 'double-slit', 'finite-well', 'soft-coulomb', 'custom'].includes(c.potential)) {
     throw new Error('Choose a supported dimension, method, boundary, initial state and potential.');
   }
   if ((c.method === 'cn' && (c.dimension !== 1 || c.boundary !== 'hard-wall')) ||
@@ -89,7 +94,7 @@ export function checkConfig(c: Config) {
       throw new Error('The packet is too close to an edge or under-resolved. Adjust the domain, momentum or resolution.');
     }
   }
-  if (['barrier', 'double-slit'].includes(c.potential) && c.width < 2 * dx) {
+  if (['barrier', 'double-slit', 'finite-well'].includes(c.potential) && c.width < 2 * dx) {
     throw new Error('The barrier needs at least two grid cells. Increase the width or resolution.');
   }
   if (c.potential === 'double-slit' && (c.width > c.gap - dx || c.gap + c.width >= c.length || c.width < 2 * dx)) {
@@ -102,10 +107,27 @@ export function checkConfig(c: Config) {
 export function staticPotential(c: Config, x: number, y: number) {
   switch (c.potential) {
     case 'harmonic': return .5 * c.omega ** 2 * (x * x + y * y);
+    case 'finite-well': return Math.abs(x) < c.width / 2 ? -c.height : 0;
+    case 'soft-coulomb': return -c.height / Math.sqrt(x * x + y * y + c.width * c.width);
     case 'barrier': return Math.abs(x) < c.width / 2 ? c.height : 0;
     case 'double-slit': return Math.abs(x) < c.width / 2 && Math.abs(Math.abs(y) - c.gap / 2) >= c.width / 2 ? c.height : 0;
     case 'double-well': return -c.height * (Math.exp(-((x - c.gap / 2) ** 2 + y * y) / (2 * c.width ** 2)) +
       Math.exp(-((x + c.gap / 2) ** 2 + y * y) / (2 * c.width ** 2)));
     default: return 0;
   }
+}
+
+export function samplePotential(setup: Setup) {
+  const {config, x} = setup;
+  const n = x.length, rows = config.dimension === 2 ? n : 1;
+  const evaluate = config.potential === 'custom' ? parsePotential(config.expression ?? '') :
+    (xx: number, yy: number) => staticPotential(config,xx,yy);
+  return Float64Array.from({length:n*rows},(_,i) => {
+    const xx = x[i % n], yy = rows === 1 ? 0 : x[Math.floor(i / n)];
+    const value = evaluate(xx,yy);
+    if (!Number.isFinite(value) || (config.potential==='custom' && Math.abs(value)>1000)) {
+      throw new Error(`Potential must be finite and custom values must stay within ±1000 Eₕ on the grid (x=${xx.toPrecision(4)}, y=${yy.toPrecision(4)} a₀).`);
+    }
+    return value;
+  });
 }

@@ -1,13 +1,14 @@
 import { fftPlan } from './fft';
 import { cayley } from './cayley';
-import { staticPotential, type Frame, type Setup, type Result } from './model';
+import { dirichletEnergies, dirichletGroundState } from './eigen';
+import { samplePotential, type Frame, type Setup, type Result } from './model';
 
 /** Snapshots are Float32 transfers. Internal evolution and integrals use Float64. */
 export function* propagate(setup: Setup): Generator<Frame, Result> {
   const { config: c, dx, dt, steps, x } = setup;
   const n = c.grid, ny = c.dimension === 2 ? n : 1, size = n * ny, dv = dx ** c.dimension;
   const r = new Float64Array(size), m = new Float64Array(size);
-  const base = new Float64Array(size), potential = new Float64Array(size);
+  const base = samplePotential(setup), potential = new Float64Array(size);
   const damping = new Float64Array(size);
   const k = x.map((_, i) => 2 * Math.PI * (i < n / 2 ? i : i - n) / c.length);
   const fft = fftPlan(n);
@@ -23,7 +24,6 @@ export function* propagate(setup: Setup): Generator<Frame, Result> {
   let initialNorm = 0;
   for (let i = 0; i < size; i++) {
     const xx = x[i % n], yy = ny === 1 ? 0 : x[Math.floor(i / n)];
-    base[i] = staticPotential(c, xx, yy);
     damping[i] = c.boundary === 'absorbing' ? 4 * (layer(xx) + layer(yy)) : 0;
     const kinetic = (k[i % n] ** 2 + (ny > 1 ? k[Math.floor(i / n)] ** 2 : 0)) / 2;
     kr[i] = Math.cos(kinetic * dt); ki[i] = -Math.sin(kinetic * dt);
@@ -131,5 +131,11 @@ export function* propagate(setup: Setup): Generator<Frame, Result> {
   if (maxHigh > .001) warnings.push('High spatial frequencies exceeded 0.1% of the initial probability. Refine the grid to check aliasing.');
   if (maxEnergyChange > .01 && staticH) warnings.push('Energy drift exceeded 0.01 Hartree at a recorded frame. Refine the time step and grid.');
   if (c.method === 'cn' && dt / dx ** 2 > .5) warnings.push('The time step poorly resolves the highest finite-difference frequencies. Check phase convergence.');
-  return {setup, maxNormError, maxEnergyChange: staticH ? maxEnergyChange : null, warnings};
+  let eigen: Result['eigen'];
+  if (staticH && c.boundary === 'hard-wall') {
+    updatePotential(0);
+    const energies = dirichletEnergies(potential,dx,1,6);
+    eigen = {energies,...dirichletGroundState(potential,dx,energies[0])};
+  }
+  return {setup, maxNormError, maxEnergyChange: staticH ? maxEnergyChange : null, warnings, potential:base, eigen};
 }

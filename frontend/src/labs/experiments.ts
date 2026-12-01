@@ -1,12 +1,31 @@
-import {mountTools} from '../app/route';
-import {mountQuantumComputing} from "./quantum-computing";
-import {mountOpenSystems} from "./open-systems";
+import { mountTools } from '../app/route';
+import { mountDiffraction } from './diffraction';
 import { mountFields } from './fields';
 import { mountMeasurement } from './measurement';
+import { mountOpenSystems } from './open-systems';
+import { mountQuantumComputing } from './quantum-computing';
+import { mountOscillator } from './quantum-oscillator';
+import { mountEntanglement, mountSternGerlach } from './spin-experiments';
+import { mountStationaryTunneling } from './stationary-tunneling';
 import { mountTunneling } from './tunneling';
-/** Experiment-local navigation preserves a single mounted scientific lifetime. */
-export function mountExperiments(host:HTMLElement){
-  host.innerHTML='<nav class="experiment-nav" aria-label="Quantum experiments"><button aria-pressed="true" data-experiment="measurement">Measurement</button><button aria-pressed="false" data-experiment="tunneling">Tunneling</button><button aria-pressed="false" data-experiment="quantum">Quantum computing</button><button aria-pressed="false" data-experiment="open">Decoherence</button><button aria-pressed="false" data-experiment="fields">Fields & Spin</button></nav><div data-experiment-host></div>';
-  const target=host.querySelector<HTMLElement>('[data-experiment-host]')!;
-  return mountTools(host,'experiment',target,key=>key==='measurement'?mountMeasurement(target):key==='tunneling'?mountTunneling(target):key==='open'?mountOpenSystems(target):key==='quantum'?mountQuantumComputing(target):mountFields(target),'measurement');
+
+const tools = [
+  ['measurement','Measurement',mountMeasurement],
+  ['diffraction','Double slit',mountDiffraction],
+  ['tunneling','Tunneling',mountTunneling],
+  ['stationary-tunneling','Stationary barriers',mountStationaryTunneling],
+  ['entanglement','Bell & CHSH',mountEntanglement],
+  ['oscillator','Harmonic oscillator',mountOscillator],
+  ['stern-gerlach','Stern–Gerlach',mountSternGerlach],
+  ['quantum','Quantum computing',mountQuantumComputing],
+  ['open','Decoherence',mountOpenSystems],
+  ['fields','Fields & Spin',mountFields],
+] as const;
+
+export function mountExperiments(host: HTMLElement) {
+  host.innerHTML = `<nav class="experiment-nav" aria-label="Quantum experiments">
+    ${tools.map(([key,name]) => `<button aria-pressed="false" data-experiment="${key}">${name}</button>`).join('')}
+    </nav><div data-experiment-host></div>`;
+  const target = host.querySelector<HTMLElement>('[data-experiment-host]')!;
+  return mountTools(host,'experiment',target,key => tools.find(tool => tool[0]===key)![2](target),'measurement');
 }
