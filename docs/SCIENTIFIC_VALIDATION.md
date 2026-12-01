@@ -1,4 +1,27 @@
-# Scientific validation — Quantum Lab 2 milestones
+# Scientific validation
+
+## Workspace and Live Atom development preview
+
+| Check | Observed result |
+| --- | --- |
+| Python regressions with optional chemistry installed | 144 passed |
+| Browser scientific reference and invariant checks | 13,365 passed, including 3,318 Live Atom checks |
+| Full local Chrome workflows | 173 passed |
+| API-blocked Pages Chrome workflows | 30 passed, one local-only case skipped |
+| API-blocked Playwright WebKit Live Atom workflows | 5 passed |
+| Builds and packaging | Local and static TypeScript/Vite builds, pip consistency, and core and chemistry SDK examples passed |
+
+The candidate checks cover every bundled reference configuration, occupation
+and radial integrals, seeded sampling, analytic hydrogen density and moments,
+stationary and coherent states, selection rules and supported fields. The
+full-atom benchmark verifies internal model invariants. Independent
+many-electron density comparisons are tracked in
+[issue #15](https://github.com/Ap-95671/atomic-model/issues/15).
+The hosted Actions conclusions for this candidate appear on
+[draft PR #12](https://github.com/Ap-95671/atomic-model/pull/12/checks).
+[Live Atom validation and benchmark details](LIVE_ATOM.md#verification-and-performance)
+
+## Historical scientific records
 
 ## Numerical propagation and open-system optics continuation
 

@@ -1,6 +1,6 @@
 # Contributing
 
-4.0 science regressions run under `npm --prefix frontend run test:science`.
+Browser science regressions run under `npm --prefix frontend run test:science`.
 For static browser validation set `QAL_STATIC_TEST=1` after building Pages.
 `QAL_TEST_BROWSER=webkit` or `firefox` selects a Playwright engine installed
 with `npx playwright install webkit firefox`. The default is installed Chrome.
@@ -12,8 +12,7 @@ then `npm --prefix frontend ci` and build. Start with `python run.py`; preserve
 `python main.py` and the original Pygame modules. Do not downgrade a working
 scientific environment to work around an optional package without evidence.
 
-Create a `codex/` or focused feature branch from the current appropriate head.
-While PR #2 is unmerged, stack follow-ups rather than starting from old main.
+Base feature contributions on the current integration branch, `codex/quantum-lab-4`. Link the relevant [roadmap issue](https://github.com/Ap-95671/atomic-model/issues) and identify any dependency on the older stacked pull requests.
 Do not merge, force-push, rewrite unrelated history, publish packages or choose
 an owner license as an incidental part of an implementation change.
 
@@ -30,6 +29,8 @@ Before submitting:
 .venv/bin/python -m unittest discover -s tests -v
 .venv/bin/python -m pip check
 npm --prefix frontend run build
+npm --prefix frontend run build:pages
+npm --prefix frontend run test:science
 npm --prefix frontend run test:e2e
 .venv/bin/python scripts/benchmark3.py
 ```

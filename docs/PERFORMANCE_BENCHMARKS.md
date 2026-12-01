@@ -1,5 +1,17 @@
 # Quantum Atom Lab performance benchmarks
 
+## Live Atom configuration rendering
+
+On Apple M4 with Chrome, median worker-to-preview generation times for
+100,000 displayed samples were **82.5 ms for iron** and **182.6 ms for
+uranium**. Either element took approximately **0.79 s at one million samples**.
+Median rotation frame intervals were **16.7 ms at 100,000** and **33.4 ms at
+one million**. The main packed position and subshell buffers use up to 16 MB.
+Results come from the controlled browser workload in
+[scripts/profile_live_atom.mjs](../scripts/profile_live_atom.mjs), with
+wall-time and frame callbacks distinct from GPU timing. See the full
+[benchmark table and platform caveats](LIVE_ATOM.md#verification-and-performance).
+
 ## Deferred WebGL startup
 
 The baseline `d8d1a64` and 3.1 static browser artifacts were served from separate

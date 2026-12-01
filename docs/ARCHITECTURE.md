@@ -1,12 +1,34 @@
-# Architecture · 3.0 alpha
+# Quantum Atom Lab architecture
 
-On the 4.0 development branch, data-only routes defer all Three.js assets. The
-viewer retains its existing WebGL2 lifecycle and owns display buffers. A bounded
-single-orbital worker transfers packed position/phase batches with acknowledgments.
-Cross-sections load independently. The coherent-drive module consumes existing
-spectroscopy results, while the historical experiments evaluate bounded
-analytical models in the browser. See [rendering](RENDERING_ENGINE.md) and
-[validation](SCIENTIFIC_VALIDATION.md).
+The static and local builds share the TypeScript workspace and WebGL2 viewer.
+In the static build, service requests route to browser scientific models and
+workers, or load labeled recorded results. The local build can also call Python
+models through the loopback API. The bounded Docker/ASGI service uses its own
+allowlist for demonstration workloads.
+
+```mermaid
+flowchart LR
+    U["Workspace routes and lab controllers"] --> R["Runtime capabilities and data services"]
+    U --> V["Three.js/WebGL2 viewport and SVG plots"]
+    R --> B["Static router and browser scientific workers"]
+    R -->|Local scientific requests| A["Python loopback API"]
+    A --> J["Bounded job workers"]
+    A --> E["NumPy/SciPy models"]
+    J --> E
+    J --> P["Optional PySCF jobs"]
+    S["Experimental Python SDK"] --> E
+    B --> D["Curated data and recorded HF fields"]
+    E --> D
+```
+
+Live Atom generates complete configurations and coherent-state previews in the
+browser in both builds. It reuses the element, isotope, ion and prepared-state
+records from the Atomic Explorer. The sampling worker emits typed batches
+into reusable point buffers. Volume view builds a `49³` physical-density grid
+for the active configuration and ray-marches it in WebGL2. Scrolling offscreen
+or switching laboratories pauses or cancels visualization work. Data-only
+routes defer the renderer. The homepage reuses the Atomic Explorer viewport.
+The [Live Atom guide](LIVE_ATOM.md) describes the underlying models.
 
 The original Pygame modules and launch remain intact. `run.py` serves the
 loopback-only standard-library HTTP API and compiled TypeScript/Three.js app.

@@ -1,5 +1,17 @@
 # Scientific methods
 
+## Occupancy-weighted full-atom density
+
+For the complete configuration Live Atom computes the sum of normalized
+Coulomb orbital densities weighted by their occupations. It selects the
+effective charge with Slater screening for many-electron species and uses the
+bare nuclear charge for one-electron species. Core and valence isolation change
+which terms contribute to the display and to the displayed integral. Repeated
+sampling draws electron positions from those distributions, while coherent states
+use complex amplitudes within the supported one-electron basis. The
+[Live Atom model notes](LIVE_ATOM.md) describe normalization, photon and
+external-field limits, and units.
+
 ## Driven optical Bloch model
 
 When relaxation or dephasing is supplied, a symmetric split step combines a

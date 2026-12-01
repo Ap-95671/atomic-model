@@ -1,5 +1,10 @@
 # Quantum Atom Lab 4.0 roadmap
 
+The current review target is [PR #12](https://github.com/Ap-95671/atomic-model/pull/12).
+Follow the [existing GitHub Project](https://github.com/users/Ap-95671/projects/4)
+and [milestones](https://github.com/Ap-95671/atomic-model/milestones) for
+prioritized work. The phases below record the original development plan.
+
 ## Integration baseline
 
 On 29 November 2026 the live Cloudflare build metadata and GitHub production ref both reported `d8d1a64c037d50012884c9cc0ca68973aed1ae37`. Development starts there on `codex/quantum-lab-4`. GitHub lists PRs #2–#10 as open and #11 as closed. All ten PR heads are ancestors of the production baseline, including the separate 2.0, chemistry, dynamics, quantum models, SDK, Railway, navigation, static deployment and modernization stages. GitHub `main` has a separate documentation commit. The seven original Pygame source files match the initial commit `5f6a13c`. The workspace contained an untracked `docs/PROJECT_STATUS_REPORT.md` before development.

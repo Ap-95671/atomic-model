@@ -1,375 +1,114 @@
 # Quantum Atom Lab
 
-An interactive scientific workspace for atomic orbitals, molecular bonding,
-spectroscopy, quantum dynamics and small-system computational chemistry.
-Explore all 118 elements, compare orbital shapes and investigate quantum models
-with explicit units, data sources and scientific assumptions.
+Quantum Atom Lab is an interactive computational laboratory for atomic orbitals, electron configurations, molecular systems, spectroscopy and quantum dynamics. It grew from a Pygame Bohr-model demonstration into a browser workspace with additional local Python solvers. The original simulator is available through `python main.py` with the dependencies in `requirements-legacy.txt`.
 
-**[Open the live website →](https://quantum-atom-lab-ap95671.pages.dev/)**
+[Public application](https://quantum-atom-lab-ap95671.pages.dev/) · [Run locally](#run-locally) · [Scientific methods](docs/SCIENTIFIC_METHODS.md) · [GitHub Project](https://github.com/users/Ap-95671/projects/4) · [Roadmap milestones](https://github.com/Ap-95671/atomic-model/milestones)
 
-No sign-in or installation is needed for the public browser edition. It runs
-independently of the developer’s computer. The full Python application provides
-additional local research solvers.
+[![Development CI](https://github.com/Ap-95671/atomic-model/actions/workflows/validation.yml/badge.svg?branch=codex%2Fquantum-lab-4)](https://github.com/Ap-95671/atomic-model/actions/workflows/validation.yml?query=branch%3Acodex%2Fquantum-lab-4)
+[![Python 3.14](https://img.shields.io/badge/Python-3.14-305a82)](pyproject.toml)
+[![TypeScript 5.9](https://img.shields.io/badge/TypeScript-5.9-3178c6)](frontend/package.json)
 
-## Public website or full local application?
+**Development preview.** This branch contains the Live Atom and redesigned workspace candidate. Check the [live deployment’s source SHA](https://quantum-atom-lab-ap95671.pages.dev/build-info.json) and the [integration pull request](https://github.com/Ap-95671/atomic-model/pull/12) for what has reached the public site.
 
-| Version | Address | Advanced Python calculations |
+![Live Atom Mode showing the occupied subshells and combined electron density of iron](docs/screenshots/live-atom.webp)
+
+[Homepage](docs/screenshots/homepage.webp) · [Atomic Explorer](docs/screenshots/atomic-explorer.webp) · [Immersive viewer](docs/screenshots/immersive.webp) · [Molecular Lab](docs/screenshots/molecular-lab.webp) · [Spectroscopy](docs/screenshots/spectroscopy.webp) · [Quantum Dynamics](docs/screenshots/quantum-dynamics.webp) · [Atomic Theory](docs/screenshots/atomic-theory.webp)
+
+## What you can do
+
+| Workspace | Browser-native and recorded results | Additional local Python calculations |
 | --- | --- | --- |
-| Public browser edition | [Open the deployed website](https://quantum-atom-lab-ap95671.pages.dev/) | Unavailable: this deployment has no Python server. Recorded molecular datasets are labeled. |
-| Full local application | [http://127.0.0.1:8765/](http://127.0.0.1:8765/) | Available while the local server is running; HF/DFT and other optional methods also require `requirements-computation.txt`. |
+| Live Atom and Atomic Explorer | Explore all 118 neutral reference configurations and supported ions, isolate occupied shells or orbitals, view combined density, sample probability clouds, inspect nodes and phase, and compare one-electron states | Shares the browser Live Atom engine. Local API also supports single-orbital scientific calculations and higher field-grid options |
+| Periodic Explorer and Orbital Comparison | Plot seven source-backed properties, inspect missing values, export CSV, and compare two orbital views on a shared scale | Same core workflows |
+| Molecular Lab and Computational Chemistry | Calculate H₂⁺ LCAO bonding, explore 10 qualitative MO diagrams, inspect source structures and four labeled recorded HF/STO-3G datasets | Optional PySCF for bounded HF/DFT, geometry, vibrations, selected correlated methods and electronic response. Also includes small-system molecular dynamics |
+| Quantum Dynamics, Spectroscopy and Optics | Bounded 1D/2D spatial propagation, selected coherent one-electron states, hydrogenic E1 transitions, optical Bloch demonstrations and line spectra | Bounded cancellable 3D spatial propagation, additional eigenstate superpositions and local numerical field tools |
+| Quantum Experiments and Computing | Seeded Born measurements, ideal circuits up to four qubits, and browser-supported demonstrations | Local tunneling and field tools, supported Lindblad qubit evolution and H₂ VQE. Some workflows need optional chemistry dependencies |
+| Materials and Atomic Theory | Chain, square and honeycomb tight-binding models, eight historical comparisons, a classical Rutherford scattering illustration and a de Broglie ring | Models retain their documented scope |
+| Research tools and SDK | Shareable views, device-local presets and model-specific CSV, JSON, image and supported video exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
 
-**Already installed?** Start the full application from the repository folder:
+Analytical one-electron models use Coulomb wavefunctions. Numerical tools report method and grid or basis limits. Many-electron orbital shapes use screened effective charges, and recorded molecular results retain their original geometry, method and basis. Historical demonstrations illustrate the assumptions of earlier theories.
 
-```sh
-QAL_MODE=local .venv/bin/python run.py --port 8765
+## Live Atom Mode
+
+**Launch Live Atom** opens the complete occupied reference configuration for the selected element. Display a shell, subshell or orbital, isolate core or valence contributions, or inspect the occupancy-weighted density with clipping and volumetric rendering. Adjust sample count, colors, scale and view controls, then enter fullscreen or immersive mode for a larger canvas.
+
+Live sampling refreshes repeated position draws from a probability distribution. It does not represent an electron trajectory. The Bohr view displays explicitly historical schematic orbits. Supported one-electron superpositions evolve coherently, and selected photon and weak-field demonstrations expose their units and assumptions. The many-electron density is a sum of independent normalized orbitals with Slater screening. It omits self-consistent relaxation, correlation and relativistic corrections. [Live Atom methods and controls](docs/LIVE_ATOM.md)
+
+## Architecture
+
+```mermaid
+flowchart TD
+    Browser["TypeScript/Vite workspace"] --> Viewer["Three.js/WebGL2 renderer and scientific plots"]
+    Browser --> Workers["Browser workers and supported scientific models"]
+    Workers --> Data["Bundled scientific reference and recorded datasets"]
+    Workers --> Viewer
+    Browser -->|Local edition with Python| API["Loopback Python HTTP API"]
+    API --> Engine["NumPy/SciPy models and bounded numerical jobs"]
+    Engine --> Chemistry["Optional PySCF and h5py"]
+    Engine --> Data
+    SDK["Experimental Python SDK"] --> Engine
+    Pages["Cloudflare Pages static build"] --> Browser
+    Docker["Bounded Docker/ASGI demo"] --> Browser
+    Docker --> Core["Subset of core Python models"]
+    Tests["Python tests, reference vectors and Playwright"] --> Workers
+    Tests --> Engine
+    Tests --> Viewer
 ```
 
-Leave that terminal running, then open **http://127.0.0.1:8765/**.
-`localhost` without `:8765` uses a different port. The hosted website does not
-start your local server or provide the advanced Python backend. For a new
-installation, follow [Run locally](#run-locally) below, including the optional
-computation dependencies if you need research solvers.
-
-![Quantum Atom Lab homepage](docs/MODERNIZATION_HOME.png)
-
-## Explore in your browser
-
-| Tool | Open the public workspace |
-| --- | --- |
-| Atomic Explorer | [Occupied orbitals, allowed states and prepared configurations](https://quantum-atom-lab-ap95671.pages.dev/#lab=atomic) |
-| Periodic Table | [118 elements, reference properties and quantitative trends](https://quantum-atom-lab-ap95671.pages.dev/#lab=periodic) |
-| Orbital Comparison | [Independent 3D views with a common physical scale](https://quantum-atom-lab-ap95671.pages.dev/#lab=compare) |
-| Molecular Lab | [Bonding, molecular structures and recorded HF examples](https://quantum-atom-lab-ap95671.pages.dev/#lab=molecular) |
-| Spectroscopy | [Hydrogenic transitions, selection rules and spectral lines](https://quantum-atom-lab-ap95671.pages.dev/#lab=spectroscopy) |
-| Quantum Experiments | [Born-rule measurements and supported circuit experiments](https://quantum-atom-lab-ap95671.pages.dev/#lab=experiments) |
-| Atomic Theory | [Historical timeline and model comparison](https://quantum-atom-lab-ap95671.pages.dev/#lab=history) |
-
-The browser edition calculates lightweight scientific models on your device and
-serves clearly labeled, reproducible H₂, N₂, triplet O₂ and water HF datasets.
-Fresh HF/DFT, correlation, geometry optimization and other advanced research
-methods require the full local Python application. Unsupported browser tools
-explain their scope; recorded results are identified as precomputed.
-See the [public model and deployment guide](docs/CLOUDFLARE_PAGES.md).
-
-The production source branch is
-[`codex/cloudflare-pages-demo`](https://github.com/Ap-95671/atomic-model/tree/codex/cloudflare-pages-demo).
-[Deployment provenance](https://quantum-atom-lab-ap95671.pages.dev/build-info.json)
-reports the exact source commit served by the website. A GitHub commit or
-successful local build alone is not proof of deployment.
-
-## Workspace features
-
-- **Ground state by default:** element-specific controls show occupied reference
-  orbitals, including partially filled subshells and documented configuration
-  exceptions. Neutral hydrogen starts in 1s¹.
-- **Explicit exploration and preparation:** view other allowed orbital states
-  without claiming excitation, or prepare an electron assignment with validated
-  electron count, quantum numbers and Pauli exclusion. State preparation is
-  distinct from simulating a transition.
-- **Periodic reference trends:** filter by element, period or category; explore
-  seven source-backed properties; inspect unknown values; export CSV data.
-- **Independent orbital comparison:** two camera panes share one WebGL renderer,
-  with common-scale or independently fitted clouds and amplitude surfaces.
-- **Presentation and export:** camera presets, rotation controls, display quality,
-  fullscreen and bounded 1×/2× PNG exports across the 3D laboratories.
-- **Development branch orbital rendering:** generate seeded clouds up to one
-  million points, clip orbitals on a physical plane, inspect a density slice,
-  and export a labeled PNG with a transparent visualization background.
-  [Rendering methods and limits](docs/RENDERING_ENGINE.md)
-- **A consistent workspace:** light/dark themes, responsive controls, Ctrl/Cmd+K
-  command search, guided activities, local experiment presets and shareable URLs
-  that restore applicable selections, cameras and display settings.
-
-![Independent orbital comparison](docs/MODERNIZATION_COMPARISON.png)
-
-The application is **3.0 alpha**. Its implemented scientific models have stated
-limits; it does not claim to complete every research feature in the broader 3.0
-roadmap. Many-electron Atomic Explorer shapes remain illustrative hydrogenic
-Z_eff models. Exact one-electron solutions, prepared occupancies, molecular
-calculations and historical sketches are identified separately. Very heavy
-reference configurations retain uncertainty labels. See the
-[modernization report](docs/MODERNIZATION.md),
-[scientific methods](docs/SCIENTIFIC_METHODS.md) and
-[research feature audit](docs/FEATURE_COMPLETENESS_AUDIT.md).
-
-The 4.0 development branch tracks its verified integration baseline and each
-increment in the [roadmap](docs/QUANTUM_LAB_4_ROADMAP.md) and
-[continuation report](docs/QUANTUM_LAB_4_CONTINUATION.md).
-In a build of that branch, open **Spectroscopy → Coherent drive** for a
-two-state absorption and stimulated-emission experiment, or **Atomic Theory**
-for the eight-model Journey Through the Atom and its Rutherford and de Broglie
-experiments.
-
-The development branch also provides **Quantum Dynamics → Numerical wave
-propagation** for browser-worker 1D and 2D calculations. In the local Python
-edition, **3D numerical propagation** runs bounded Fourier jobs and returns
-complex slices and an optional final WebGL2 volume.
-[Numerical models and limits](docs/QUANTUM_DYNAMICS.md)
-
-The original Pygame simulator and Git history are preserved. Project licensing
-and a stable release remain separate owner decisions.
-
-## Working laboratories
-
-| Laboratory | Implemented calculation | Scope |
-| --- | --- | --- |
-| **Atomic Explorer** | Hydrogenic s/p/d/f clouds, surfaces, nodes, real/complex harmonics, radial/angular plots, overlays, isotopes/ions, all 118 elements | Analytic one-electron model; multi-electron Z_eff shapes remain illustrative |
-| **Periodic Explorer** | Seven PubChem reference properties, filters, point plots and CSV export | Source definitions and missing values are retained; compiled values can include estimates |
-| **Orbital Comparison** | Two independently controlled atomic-orbital views, shared scale, phase/density and cloud/surface modes | Individually normalized hydrogenic functions; illustrative Z_eff for many-electron atoms |
-| **Atomic Theory** | Sourced timeline and side-by-side historical model explanations | Original conceptual diagrams, not trajectory simulations |
-| **Molecular Lab** | H₂⁺ generalized LCAO eigenproblem, bonding/antibonding and original atomic orbitals, overlap/matrices, total-energy curve and minimum | Shared fixed/optimized Slater exponent, measured mesh convergence; nuclear repulsion included |
-| **MO diagrams** | H₂⁺, H₂, He₂, Li₂, B₂, C₂, N₂, O₂, F₂, Ne₂ occupations, spin, frontier levels, bond order and magnetism | Reference-based ordinal diagrams; no calculated many-electron energies or shapes |
-| **3D structures** | H₂O, NH₃, CH₄, CO₂, CO, benzene; atoms, connectivity, coordinates, derived bond lengths/angles | Source-preserved PubChem3D conformers; schematic ball sizes, no equilibrium-optimization claim |
-| **Quantum Dynamics** | Original two-state and 1–8-state well evolution; n≤2 3D hydrogenic superpositions, weighted clouds, phase and position means | Exact finite-eigenbasis evolution; no general spatial TDSE/laser solver |
-| **Spectroscopy** | Initial/final n,l,m,spin; emission/absorption; E1 polarization/selection rules; calculated dipole strengths; Lyman/Balmer/Paschen series | Reduced-mass hydrogenic, unresolved nonrelativistic vacuum wavelengths |
-| **Measurement** | Independent seeded and accumulating Born-rule batches, actual reset, theory/histograms, analytical moments and uncertainties | Repeated preparations; no electron paths or simultaneous exact observables |
-| **Tunneling** | Gaussian packet, finite barrier, unitary split-operator FFT, finite-time probability partition, analytical packet reference | 1D bounded grids with boundary and convergence diagnostics |
-| **Fields & Spin** | n=2 hydrogen Stark state mixing, weak Zeeman/ Landé splitting, angular momentum addition, Dirac fine structure | Separate first-order experiments; no combined fields, hyperfine or QED |
-| **Computational Chemistry** | In-house He/H₂ restricted Hartree–Fock, analytic Gaussian integrals, SCF matrices/history, density/HOMO/LUMO, H₂ energy curve | STO-3G or its uncontracted primitives; no correlation; restricted dissociation is inaccurate |
-| **Calculated molecules** | RHF/UHF/ROHF, spin-aware PBE/B3LYP; STO-3G/6-31G/cc-pVDZ; every α/β MO, density/spin density, SCF diagnostics | Explicit O₂ triplet, selected spin is input; reference diagrams remain separate |
-| **Geometry & vibrations** | Analytic-gradient BFGS, initial/final overlay, force history, distances/angles; analytic mass-weighted Hessian, frequencies and mode playback | 2–5 atoms, closed-shell RHF/RKS, ≤50 AOs; harmonic, no IR/Raman intensities |
-| **Correlation** | MP2, CCSD, CCSD(T), CISD, FCI, contiguous-frontier CASCI/CASSCF; actual H₂ RHF/UHF/MP2/FCI stretching comparison | Closed-shell, ≤30 AOs, bounded CI space; single-reference/active-space limitations explicit |
-| **Electronic excitations** | TDHF/TDDFT/TDA-CIS vertical singlets, oscillator strengths, transition dipoles, NTO pair data, absorption plot | ≤5 states; arbitrary Gaussian broadening, reference HOMO in viewport |
-| **Open systems** | Constant-generator Lindblad matrix evolution, density matrices, Bloch sphere, purity, entropy, relaxation/dephasing | Markovian ideal qubit, chosen time units; trace/Hermiticity/positivity checked |
-| **Quantum computing** | 1–5 qubit circuits and measurements; actual H₂/STO-3G Jordan–Wigner ideal VQE against same-sector diagonalization | No hardware/noise claim; two-determinant H₂-specific doubles ansatz |
-| **Materials** | Chain/square/honeycomb nearest-neighbor tight-binding bands, reciprocal cells, lattice patches, DOS | Illustrative user parameters; no real-material dataset/periodic DFT claim |
-| **Adaptive baseline** | Measured HF/MP2/CCSD accuracy/latency lookup with exact-condition matching and explicit abstention | Six generated finite-basis FCI-reference cases; no ML/generalization/uncertainty guarantee |
-
-Every advanced result includes its model, units and assumptions. Eigenstate
-probability density remains stationary; changing global phase does not animate
-an electron trajectory. A surface threshold is a fraction of a sampled peak,
-not an enclosed probability or electron count.
+The frontend uses TypeScript, Vite, Three.js, WebGL2 and Web Workers. The core Python package uses NumPy, SciPy and scikit-image. PySCF and h5py are optional. GitHub Actions exercise the local, standalone static and bounded Docker builds. [Architecture and API boundaries](docs/ARCHITECTURE.md)
 
 ## Run locally
 
-Validated with Python 3.14.7 and Node.js 24. A WebGL2-capable browser is needed
-for 3D rendering; textual scientific results remain available without WebGL.
-Use the production branch for the complete application described here:
+Install Git, Python 3.14 and Node.js 24. Run the following on macOS or Linux:
 
-```sh
-git clone --branch codex/cloudflare-pages-demo https://github.com/Ap-95671/atomic-model.git
+```bash
+git clone --branch codex/quantum-lab-4 https://github.com/Ap-95671/atomic-model.git
 cd atomic-model
-
-python3.14 -m venv .venv                 # only if no environment exists
-source .venv/bin/activate
-python -m pip install -r requirements.txt
+python3.14 -m venv .venv
+.venv/bin/python -m pip install -r requirements.txt
 npm --prefix frontend ci
 npm --prefix frontend run build
-python run.py
+QAL_MODE=local .venv/bin/python run.py --port 8765
 ```
 
-Open [the local application](http://127.0.0.1:8765/). After installation/build, the app runs offline. No API
-keys or paid/cloud services are needed. Change port with `python run.py --port 8766`.
+Open [the local application](http://127.0.0.1:8765/) and keep the terminal running. For advanced chemistry, install the optional dependencies before starting:
 
-Install the optional computational backend **before starting the server** to enable
-PySCF HF/DFT, geometry, vibrations and other supported research calculations.
-Validated on this Mac with **Python 3.14.7**:
-
-```sh
+```bash
 .venv/bin/python -m pip install -r requirements-computation.txt
 ```
 
-PySCF 2.14.0 and h5py 3.16.0 run successfully without changing Python, NumPy or
-SciPy versions. They are isolated from the core engine; if absent, optional
-calculations report an informative unavailable-engine error. No Python downgrade
-or automatic backend install is performed by the application.
+On Windows PowerShell, create the environment with `py -3.14 -m venv .venv` and use `.\.venv\Scripts\python.exe` for Python commands. Set `$env:QAL_MODE = 'local'` on its own line before starting the server. Use WSL2 or a supported Linux environment for optional chemistry if a native dependency wheel is unavailable. This candidate’s test matrix did not exercise native Windows.
 
-For development, run Python in one terminal and `npm --prefix frontend run dev`
-in another. Vite proxies `/api` to Python on 8765. Rebuild before using Python's
-compiled frontend. Backend changes require restarting Python. If localhost refuses the connection, run
-`QAL_MODE=local .venv/bin/python run.py --port 8765` and keep it running. Check
-[server health](http://127.0.0.1:8765/api/health) and
-[capabilities](http://127.0.0.1:8765/api/capabilities); the latter must report
-`"mode": "local"` and `"advanced_computation": true`. A static Pages preview
-cannot run those Python methods. After installing optional dependencies, restart
-Python and reload the page.
+To verify the API-free browser edition without Python:
 
-Original classical comparison remains:
-
-```sh
-.venv/bin/python main.py
-```
-
-Pygame is optional (`requirements-legacy.txt`). Keys 1/2/3 select H/He/Li; P
-prints Bohr physics; Escape exits. No original Pygame module was changed.
-
-## Use the workspace
-
-- Choose a laboratory from the navigation; specialized tools have local subnav.
-- Use **Prepare an excited configuration** to edit occupancies. Use **Explore
-  allowed orbital states** to inspect shapes without changing the reference atom.
-- Rotate by dragging; scroll to zoom; right-drag or Shift-drag to pan. Focus a
-  3D canvas to pan with arrows or reset with R. Image exports include model/units.
-- Parameter changes hide obsolete lab results; **Calculate** updates them.
-  Loading, invalid input, overload, convergence and backend errors are explicit.
-- Save/restore lab parameters locally, or return to validated defaults. No
-  personal data or secrets are stored. The Scientific Guide opens guided
-  activities using the live engines, including 2p nodes, bonding, measurements,
-  tunneling, interference and Stark mixing.
-- Export scientific CSV/JSON and graph/3D PNG where supplied. Graph axes/legends
-  distinguish density, amplitude, potential and total versus orbital energy.
-- Atomic mobile controls collapse under **Atom & orbital controls**; other
-  laboratory settings use **Experiment parameters**. Navigation, graphs
-  and wide tables scroll inside their containers. Tested widths span 320–1920 px.
-- Keyboard tabs, visible focus, native named dialogs, textual scientific results
-  and reduced-motion behavior support accessible exploration.
-
-## Validation
-
-The modernization source checkpoint
-[`c7e1d53`](https://github.com/Ap-95671/atomic-model/commit/c7e1d534ae5ef0231cab39d98267adea1c659c1c)
-passed all four [GitHub Actions validation jobs](https://github.com/Ap-95671/atomic-model/actions/runs/41670469380):
-core science, chemistry/browser, public container and static browser build.
-
-| Validation | Observed result |
-| --- | --- |
-| Python science/API tests | 139 passed |
-| Existing browser-science reference checks | 5,356 passed |
-| Preparation and periodic-property checks | 2,457 passed |
-| Full local Chrome workflows | 155 passed |
-| Final UI/contrast regression checks | 46 passed |
-| API-free static browser workflows | 16 passed |
-| Linux container public-mode browser workflows | 8 passed |
-| TypeScript, local/static builds, dependency consistency | Passed |
-
-Run the relevant checks locally:
-
-```sh
-.venv/bin/python -m unittest discover -s tests -v
-npm --prefix frontend run test:science
-node scripts/test_frontend_lifecycle.mjs
-npm --prefix frontend run build
-npm --prefix frontend run test:e2e
-npm --prefix frontend run build:pages
-QAL_STATIC_TEST=1 npm --prefix frontend run test:e2e
-.venv/bin/python -m pip check
-```
-
-Browser tests require Google Chrome through Playwright. Install it with
-`npx playwright install chrome` from `frontend` if it is not already available.
-Optional PySCF tests explicitly skip when that engine is absent.
-
-Coverage includes real WebGL interaction, exports, configuration validation,
-refresh/history, cancellation, saved settings, responsive layouts, phase/density
-labels, bounded memory/context use and axe WCAG rule checks. Original laboratory
-navigation is stressed for 50 cycles; comparison/periodic views have additional
-memory and context regressions. These checks are not an accessibility certification
-or a claim about every browser, screen reader or physical phone.
-
-The [modernization report](docs/MODERNIZATION.md) records the measured performance,
-source provenance and model limits. The main JS gzip size changed from 190.74 to
-171.18 kB; local repeat-switch median was 34.2 ms before and 34.9 ms after. These
-observations do not establish a universal speedup.
-
-## Build the public browser edition
-
-```sh
+```bash
 npm --prefix frontend ci
-npm --prefix frontend run test:science
 npm --prefix frontend run build:pages
 npm --prefix frontend run preview:pages
 ```
 
-Open [the static preview](http://127.0.0.1:8770/). The output is
-`frontend/dist-pages`; it has no Python runtime, server API or paid cloud bindings.
-Publishing updates to `codex/cloudflare-pages-demo` triggers the existing
-Cloudflare Pages Git integration. Verify the source SHA in
-[build-info.json](https://quantum-atom-lab-ap95671.pages.dev/build-info.json) and run
-the public HTTPS checks before recording a deployment as complete. Full details
-are in the [Cloudflare deployment guide](docs/CLOUDFLARE_PAGES.md).
+Open [the Pages preview](http://127.0.0.1:8770/). The [hosted Docker mode](docs/RAILWAY_DEPLOYMENT.md) serves a separate bounded demo and deliberately exposes a subset of Python methods.
 
-## Scientific methods and architecture
-
-The original one-electron engine uses SciPy spherical harmonics, normalized
-Laguerre radial functions, reduced mass, inverse-CDF probability samples and
-marching cubes. New engines are independent Python modules; scientific values
-are separate from HTTP adapters and Three.js. Internal lengths/energies are
-atomic units with explicit presentation conversions.
-
-The server binds only to loopback. It bounds handler threads (16), simultaneous
-scientific jobs (2), state/grid sizes, caches and native-worker timeouts. Client
-abort/revision checks prevent obsolete results from overwriting new selections.
-Short core computations finish independently. New chemistry jobs expose progress
-and actual process cancellation, with a 90-second timeout; the preserved legacy
-HF/DFT GET worker retains its 12-second timeout. The application exposes no user-supplied shell/code execution,
-filesystem writes or remote-execution API.
-
-| Documentation | Contents |
+| Problem | Check |
 | --- | --- |
-| [Frontend modernization](docs/MODERNIZATION.md) | Current interface, prepared configurations, trends, comparison, tests and measured performance |
-| [Public browser deployment](docs/CLOUDFLARE_PAGES.md) | Live-site architecture, model availability, provenance and deployment configuration |
-| [Baseline audit](docs/BASELINE_AUDIT.md) | Starting state, reproduced issues, original tests/performance |
-| [Architecture](docs/ARCHITECTURE.md) | Engine/API/UI/rendering boundaries and concurrency |
-| [Scientific methods](docs/SCIENTIFIC_METHODS.md) | Equations, algorithms, units, assumptions and references |
-| [Atomic model](docs/ATOMIC_MODEL.md) | Preserved hydrogenic orbital conventions and numerical details |
-| [Validation](docs/SCIENTIFIC_VALIDATION.md) | Independent formula/reference/convergence tests |
-| [UI/UX audit](docs/UI_UX_AUDIT.md) | Reproduced interface fixes and accessibility checks |
-| [Performance](docs/PERFORMANCE.md) | Measured latency, CPU, peak memory and browser behavior |
-| [Limitations](docs/LIMITATIONS.md) | Supported approximations and remaining work |
-| [Data sources](data/SOURCES.md) | NIST/PubChem/basis snapshots and provenance |
+| Port already in use | Run with `--port 8766` and open that port explicitly. |
+| Missing Python executable or imports | Recreate `.venv` with Python 3.14 and install `requirements.txt` using that environment’s Python. |
+| Startup page shows older assets | Re-run `npm --prefix frontend run build` and reload the page. |
+| Advanced computation unavailable | Open the loopback server in local mode and install the optional computation dependencies in its environment. |
+| Canvas does not render | Enable hardware acceleration and verify WebGL2 support. Text configuration and supported numerical results remain accessible. |
 
-## Python SDK and reproducibility
+[Desktop walkthrough](docs/USER_GUIDE.md) · [Static execution and deployment](docs/CLOUDFLARE_PAGES.md) · [Python SDK](docs/PYTHON_SDK.md)
 
-```sh
-.venv/bin/python -m pip install . --no-build-isolation
-.venv/bin/python examples/sdk_basics.py
-# Optional, using the existing computation environment:
-.venv/bin/python examples/sdk_chemistry.py
-.venv/bin/python scripts/benchmark3.py
-.venv/bin/python scripts/benchmark_adaptive.py
-```
+## Scientific validation and limits
 
-```python
-from quantum_atom_lab import HydrogenicOrbital
-orbital = HydrogenicOrbital(n=2, l=1, m=0)
-print(orbital.probability_density(x=0., y=0., z=1.))
-```
+The latest local verification passed **144 Python tests**, **13,365 browser science checks**, **173 full-local Chrome workflows**, and **30 standalone Chrome workflows** with one local-only skip. Five focused Playwright WebKit workflows passed. Use the [verification record](docs/SCIENTIFIC_VALIDATION.md) for commands and model-specific tolerances. The reference suites cover normalized one-electron densities and moments, configuration counts and selection rules, spin-aware molecular invariants, analytical wave packets and independent optical integration. The optical Bloch reference agrees with independent RK4 within `10⁻⁵` for the tested detuned trajectory. The hydrogenic Lyman α check agrees within 0.003 nm of the NIST vacuum components at the documented model resolution.
 
-The versioned experimental SDK includes its required reference data and runs
-without the HTTP/frontend packages. A standalone wheel is built and tested
-outside the checkout; no PyPI publication is performed. See the [public API](docs/PYTHON_SDK.md),
-[research baseline](docs/ADAPTIVE_ENGINE.md), [contribution guide](CONTRIBUTING.md),
-[changelog](CHANGELOG.md) and [license/dependency review](docs/LICENSE_REVIEW.md).
-GitHub Actions defines core-only Python 3.14 and optional-chemistry/Chrome jobs;
-local validation and observed hosted-CI results are reported separately.
+The recorded Apple M4 Live Atom profile measured median generation of 100,000 samples in 82.5 ms for iron and 182.6 ms for uranium. One million samples took about 0.79 s for either element. These browser wall-time measurements describe one configuration and device. [Benchmark method, frame intervals and memory](docs/PERFORMANCE_BENCHMARKS.md)
 
-## Limits and next work
+Live Atom uses an approximate many-electron density, and its ionization mode reports energy relative to a threshold. Coherent state evolution is bounded to implemented one-electron systems. Spatial propagation uses finite grids and defined potentials. Local chemistry relies on finite basis sets, method-specific spin controls and explicit convergence/resource bounds. [Scientific limitations](docs/LIMITATIONS.md) · [Data provenance](data/SOURCES.md)
 
-Remaining work includes general spatial 3D TDSE/laser propagation, nuclear MD,
-validated reaction/transition-state pathways, broader combined external fields,
-IR/Raman derivative intensities, dedicated NTO surfaces, geometry import and
-open-shell geometry/post-HF workflows; real materials reference datasets and
-periodic DFT; a generalizable accuracy-aware research router with independent
-large benchmarks and calibrated uncertainty. Current exact-condition benchmark
-lookup is a transparent baseline, not a learned or general-purpose predictor.
+## Roadmap, contributions and licensing
 
-Device-local experiment presets and applicable camera/overlay restoration are
-implemented. Portable account-backed workspaces, exhaustive device coverage and
-a full controller refactor remain outside this release. Finite meshes may omit small
-lobes and under-resolve tight cores. Many-electron Atomic Explorer Z_eff remains
-illustrative; source structures remain PubChem conformers unless separately
-optimized. See [limits](docs/LIMITATIONS.md) and the audit for the detailed scope.
+Follow [the project board](https://github.com/users/Ap-95671/projects/4), [milestones](https://github.com/Ap-95671/atomic-model/milestones) and [open issues](https://github.com/Ap-95671/atomic-model/issues). Current priorities are browser accessibility, sustained GPU performance, independent full-atom density references and portable experiment provenance. [Changelog](CHANGELOG.md) · [Release process](docs/RELEASE_PROCESS.md)
 
-A resource-bounded **Railway public-demo image is implemented and container-tested**;
-cloud activation is currently blocked because the signed-in Railway account
-requires a paid upgrade while the approved budget is free/trial only. **Railway is not deployed; the separate Cloudflare Pages demo is linked above.** See [Railway deployment status and instructions](docs/RAILWAY_DEPLOYMENT.md).
-The full advanced local app remains available. License approval, PyPI publication
-and a stable 3.0 release remain pending.
-
-
-## Railway / Docker public mode
-
-```sh
-docker build --platform linux/amd64 -t quantum-atom-lab:railway .
-docker run --rm --memory=512m --cpus=1 -p 127.0.0.1:8767:8080 -e PORT=8080 quantum-atom-lab:railway
-```
-
-This image independently builds Node/Python dependencies and serves frontend and
-APIs together. Public mode uses Uvicorn, one isolated scientific worker, bounded
-preview grids, time/RSS/rate/response/cache limits, and honest explanations for
-advanced-local-only calculations. It contains no PySCF. Runtime binds 0.0.0.0
-inside the container and reads Railway's `PORT`; ordinary `python run.py` keeps
-full local mode on localhost. No Render project, tunnel or Mac-hosted sharing is
-used. The [deployment guide](docs/RAILWAY_DEPLOYMENT.md) lists exact supported
-features, environment variables, costs, tests, redeployment and the current
-billing blocker. A successful container is not a successful public deployment.
+See [Contributing](CONTRIBUTING.md) for setup and scientific evidence requirements, and [Security](SECURITY.md) for vulnerability reporting. No project-wide license has been approved. Dependencies and reference data retain their own terms. [Licensing inventory](docs/LICENSE_REVIEW.md)

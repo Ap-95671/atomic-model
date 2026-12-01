@@ -26,6 +26,8 @@ jobs:
           python -m unittest discover -s tests -v
           python examples/sdk_basics.py
           python -m pip check
+      - name: Verify documentation links
+        run: python scripts/check_documentation_links.py
       - name: Verify standalone wheel
         run: |
           python -m pip wheel . --no-build-isolation --no-deps --wheel-dir /tmp/qal-wheel
@@ -49,6 +51,8 @@ jobs:
           .venv/bin/python -m pip install setuptools==84.2.1
           .venv/bin/python -m pip install '.[computation]' --no-build-isolation
           .venv/bin/python -m unittest discover -s tests -v
+          .venv/bin/python -m pip check
+          .venv/bin/python examples/sdk_chemistry.py
       - run: npm --prefix frontend ci
       - name: Shared frontend lifecycle regressions
         run: node scripts/test_frontend_lifecycle.mjs

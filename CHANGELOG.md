@@ -1,5 +1,62 @@
 # Changelog
 
+## Workspace and Live Atom development preview
+
+### Added
+
+- Occupancy-weighted Live Atom density for complete reference configurations,
+  shell and orbital isolation, core/valence views, a configuration comparison
+  and model-linked radial and JSON exports.
+- Live sampling, historical Bohr playback, selected coherent states, photon
+  experiments and weak-field demonstrations.
+- Collapsible rendering and analysis controls, fullscreen controls and an
+  immersive view. The homepage previews a complete atom with element, orbital,
+  play/pause and camera controls.
+
+### Changed
+
+- The neutral light and dark workspace places the scientific viewport first.
+  The homepage now links the methods, issue reporting, development roadmap,
+  source data and both execution modes.
+
+### Improved
+
+- GPU buffer reuse, seeded sampling, clipping and complete-configuration
+  volume rendering. The 3.4 increment also adds numerical playback and optical
+  Bloch relaxation and dephasing.
+
+### Fixed
+
+- Guided experiment navigation remains available from the homepage.
+- High-count single-orbital loads cap the progressive draw while the worker
+  fills the full buffer, reducing repeated expensive software-GPU redraws.
+
+### Scientific Validation
+
+- Current Python, browser science and integration evidence is recorded in the
+  [verification report](docs/SCIENTIFIC_VALIDATION.md).
+- The Live Atom invariants cover configuration totals, occupancy-weighted
+  normalization, moments, seeded sampling and supported coherent states.
+
+### Performance
+
+- Apple M4 Chrome medians for 100,000 samples were 82.5 ms for iron and 182.6 ms
+  for uranium. At one million samples, both were about 0.79 s. [Benchmarks](docs/PERFORMANCE_BENCHMARKS.md)
+
+### Documentation
+
+- Updated README, methods, architecture, verification, a user guide, screenshots
+  and release procedures. Added repository issue and pull request templates.
+
+### Known Limitations
+
+- Full-atom density uses a screened independent-orbital approximation. The
+  coherent, optical and external-field models have bounded bases and validity.
+- Volumes use a finite `49³` grid. Browser execution offers a defined subset
+  of the local Python solvers, and the hosted site has its own deployment status.
+
+[Development preview notes](docs/DEVELOPMENT_PREVIEW.md)
+
 ## 3.4 development increment
 
 - Add browser 1D and 2D spatial solvers and bounded cancellable Python 3D jobs.

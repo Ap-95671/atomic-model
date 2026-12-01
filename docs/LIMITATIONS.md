@@ -1,4 +1,12 @@
-# Supported scope and remaining work · 3.0 alpha
+# Supported scope and remaining work
+
+Live Atom supports full **reference configurations** for 118 neutral elements
+and 456 charged entries. Its effective-charge orbital sums omit relaxation,
+self-consistency, electron correlation and relativistic structure. The
+`49³` density volume has limited resolution across wide physical scales.
+Selected coherent one-electron states and weak-field demonstrations have
+explicit basis and isotope limits. Photoionization reports only a threshold
+comparison. See [Live Atom’s scientific scope](LIVE_ATOM.md).
 
 The [3.4 continuation](QUANTUM_LAB_4_CONTINUATION.md) adds configurable finite
 grids and bounded browser or local jobs. Crank–Nicolson is restricted to 1D
@@ -21,10 +29,11 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
 - Atomic Explorer remains nonrelativistic hydrogenic; many-electron Z_eff is
   illustrative. Ion/isotope uncertainty and schematic nuclei remain explicit.
   No self-consistent general atom, QED, finite nucleus or hyperfine model.
-- Dynamics supports the preserved two-state well, arbitrary 1–8-state well and
-  exact n≤2 3D hydrogenic spectral mixtures. No general spatial 3D TDSE,
-  continuum wave packet, time-dependent external potential or laser driving.
-  Atomic cloud points are fixed importance samples, not trajectories.
+- Dynamics supports the preserved two-state well, 1–8-state well and finite
+  one-electron spectral models. Spatial TDSE propagation uses fixed grids and
+  listed potentials, including supported drives, with 3D execution available
+  locally. Live Atom also refreshes seeded position samples. A point represents
+  a draw from a probability distribution.
 - Tunneling remains a finite periodic 1D split-operator grid, with dt/dx/boundary
   diagnostics. Regional left probability includes incident amplitude until
   outgoing packets separate. Browser abort does not interrupt active core NumPy.
