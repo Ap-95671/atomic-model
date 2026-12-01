@@ -118,14 +118,14 @@ test('diatomic dynamics exports a reproducible trajectory and materials shows th
 test('scientific validation shows tolerance, error and export after reload', async ({page}) => {
   await page.goto('/#lab=validation');
   await expect(page.getByRole('heading',{name:'Scientific Validation'})).toBeVisible();
-  await expect(page.locator('[data-validation-summary]')).toHaveText('10 of 10 checks passed · 0 failed.');
+  await expect(page.locator('[data-validation-summary]')).toHaveText('13 of 13 checks passed · 0 failed.');
   await page.getByText('Particle in a box ground energy / Eₕ').click();
   await expect(page.getByText(/leading stencil error/)).toBeVisible();
   const pending = page.waitForEvent('download');
   await page.getByRole('button',{name:'Export validation CSV'}).click();
   expect((await pending).suggestedFilename()).toBe('scientific-validation.csv');
   await page.reload();
-  await expect(page.locator('[data-validation-summary]')).toHaveText('10 of 10 checks passed · 0 failed.');
+  await expect(page.locator('[data-validation-summary]')).toHaveText('13 of 13 checks passed · 0 failed.');
 });
 
 test('crystal supercells compute coordination and export explicit CIF sites', async ({page}) => {

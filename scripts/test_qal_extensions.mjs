@@ -14,12 +14,18 @@ export * from './materials/crystal';
 export * from './materials/cif';
 export * from './materials/nanomaterials';
 export * from './research/notebook';
+export * from './learning/models';
+export * from './molecular/periodic-md';
+export * from './slice-density';
+export * from './learning/polarizability';
 `,resolveDir:fileURLToPath(new URL('../frontend/src/science/',import.meta.url))},bundle:true,write:false,format:'esm'});
 const science=await import('data:text/javascript;base64,'+Buffer.from(compiled.outputFiles[0].text).toString('base64'));
 const {checkConfig,propagate,compareFinal,dirichletEnergies,dirichletStates,separableDirichletStates,
   parseXyz,writeXyz,parseMol,writeMol,parsePdb,writePdb,inspectMolecule,
   nuclides,nuclearProperties,decayFractions,decayExperiment,hydrogenHyperfine,hydrogenReferenceHz,ionization,
-  explicitCif,crystalGeometry,parseCif,nanomaterial,canonicalRoute,configurationId,runSweep,defaultSweep}=science;
+  explicitCif,crystalGeometry,parseCif,nanomaterial,canonicalRoute,configurationId,runSweep,defaultSweep,
+  trainPoisson,variationalOscillator,fitExponential,syntheticObservations,fitPairPotential,parseObservationCsv,simulatePeriodic,
+  densitySliceCpu,densityError,polarizabilityBenchmark}=science;
 const close=(a,b,tolerance)=>assert.ok(Math.abs(a-b)<tolerance,`${a} vs ${b} with tolerance ${tolerance}`);
 const base={dimension:1,method:'cn',boundary:'hard-wall',initial:'box',potential:'free',grid:128,length:8,duration:2,dt:.01,
   center:0,centerY:0,momentum:0,momentumY:0,sigma:2,omega:.5,height:2,width:1.5,gap:6,field:0,frequency:0};
@@ -50,11 +56,13 @@ for(const mass of [.5,1,2]){
   close((continuum-low.last.energy)/(continuum-high.last.energy),((257)/(129))**2,.002);
 }
 const coarse=solve({dimension:2,method:'fft',boundary:'periodic',initial:'gaussian',grid:64,length:32,sigma:2,momentum:.7,dt:.025,stationary2d:true});
-const fine=solve({dimension:2,method:'fft',boundary:'periodic',initial:'gaussian',grid:128,length:32,sigma:2,momentum:.7,dt:.025});
+const fine=solve({dimension:2,method:'fft',boundary:'periodic',initial:'gaussian',grid:128,length:32,sigma:2,momentum:.7,dt:.025,stationary2d:true});
 const joint=compareFinal(coarse.last,coarse.setup,fine.last,fine.setup);
 close(joint.normDifference,0,1e-10);close(joint.waveError,0,2e-4);close(joint.densityError,0,2e-4);
 const states=coarse.result.eigen2d.states;
 close(states[1].energy,states[2].energy,1e-11);
+const exactSquareGround=Math.PI**2/32**2;
+close((exactSquareGround-states[0].energy)/(exactSquareGround-fine.result.eigen2d.states[0].energy),(129/65)**2,.002);
 assert.ok(states.every(({residual})=>residual<1e-9));
 const n=64, dx=32/(n+1);
 assert.equal(separableDirichletStates(Float64Array.from({length:n*n},(_,i)=>(i%n)*Math.floor(i/n)*.02),n,dx,1,6),null);
@@ -126,4 +134,48 @@ const first=new URLSearchParams({lab:'dynamics',tool:'spatial',params:JSON.strin
 const reordered=new URLSearchParams({tool:'spatial',params:JSON.stringify({a:'1',b:'2'}),lab:'dynamics'});
 assert.equal(canonicalRoute(first.toString()),canonicalRoute(reordered.toString()));
 assert.equal(await configurationId({route:first.toString(),software:'test'}),await configurationId({route:reordered.toString(),software:'test'}));
-console.log('PASS: excited states, grid refinement, layered propagation, molecule formats, decay, hyperfine, ionization, CIF, nanoscale geometry and research sweeps.');
+for(const seed of [0,42,1729]){
+  const poisson=trainPoisson(3,-1,2,20,seed);
+  close(poisson.fit[0],-1,1e-12);close(poisson.fit.at(-1),2,1e-12);
+  assert.ok(poisson.trainingLoss<poisson.initialLoss*1e-4);
+  assert.ok(poisson.maxError<1e-4&&poisson.residualRms<.01);
+}
+for(const frequency of [.25,1,2,3]){
+  const neural=variationalOscillator(frequency,220);
+  close(neural.energy,frequency/2,1e-4);
+  assert.ok(neural.history.every((value,i)=>i===0||value<=neural.history[i-1]));
+  const h=neural.x[1]-neural.x[0];
+  close(neural.wave.reduce((sum,value)=>sum+h*value**2,0),1,1e-12);
+}
+const inverse=fitExponential(syntheticObservations(.8,0,42),.1,4);
+close(inverse.rate,.8,1e-8);close(inverse.amp,2,1e-8);
+const noisy=fitExponential(syntheticObservations(.8,.04,42),.1,4);
+assert.ok(noisy.uncertainty>0&&Math.abs(noisy.rate-.8)<noisy.uncertainty*4);
+assert.ok(fitExponential(syntheticObservations(.8,0,42),1,4).boundary);
+assert.equal(parseObservationCsv('t,y\n0,2\n1,1\n2,.5\n3,.25').length,4);
+assert.throws(()=>parseObservationCsv('t,y\n0,=2\n1,1\n2,.5\n3,.25'),/plain/);
+const learned=fitPairPotential(.4,2.4,34);
+assert.ok(learned.energyRms<.012&&learned.forceRms<.16);
+const md={cells:3,density:.5,temperature:.6,dt:.004,steps:500,collisionRate:0,seed:42};
+const coarseMd=simulatePeriodic(md), fineMd=simulatePeriodic({...md,dt:.002,steps:1000});
+close(coarseMd.frames[0].temperature,.6,1e-14);
+assert.equal(coarseMd.collisions,0);
+assert.ok(coarseMd.maxEnergyChange/fineMd.maxEnergyChange>3.5&&coarseMd.maxEnergyChange/fineMd.maxEnergyChange<4.5);
+assert.ok(fineMd.frames.every(frame=>frame.positions.every(value=>value>=0&&value<fineMd.box)));
+for(const frame of fineMd.frames)for(const axis of [0,1,2]){
+  close(frame.velocities.reduce((sum,value,i)=>i%3===axis?sum+value:sum,0),0,1e-11);
+}
+const bath=simulatePeriodic({...md,collisionRate:3});
+assert.ok(bath.collisions>0&&bath.maxEnergyChange>1);
+assert.deepEqual(bath,simulatePeriodic({...md,collisionRate:3}));
+const density=densitySliceCpu({grid:65,z:2,halfWidth:4,height:0}), center=32*65+32;
+close(density[center],8/Math.PI,1e-14);
+close(density[center+8],density[center]*Math.exp(-4),1e-14);
+assert.ok(densityError(density,Float32Array.from(density)).relative<1e-7);
+assert.equal(densityError(density,new Float32Array(density.length)).relative,1);
+const property=polarizabilityBenchmark();
+assert.equal(property.trainCount+property.calibrationCount+property.heldOut.length,613);
+assert.equal(new Set(property.heldOut.map(record=>record.formula)).size,123);
+assert.ok(property.mae<property.baselineMae*.5);
+assert.ok(property.coverage>=.85&&property.coverage<=.98);
+console.log('PASS: excited states, mesh refinement, molecules, evaluated atomic and nuclear data, crystals, nanomaterials, research sweeps, scientific learning, periodic MD and density sampling.');

@@ -1,9 +1,11 @@
 """Trusted coordinate bridge, geometry parity and malformed input handling."""
 import importlib.util
+from threading import BoundedSemaphore
 import unittest
 
 import numpy as np
 
+from backend.jobs.manager import JobManager
 from quantum_engine.chemistry.geometry import GeometryOptions, optimize
 from quantum_engine.chemistry.models import ChemistryRequest
 from quantum_engine.chemistry.scf import BOHR_ANGSTROM, geometry
@@ -34,6 +36,18 @@ class CustomXyzTests(unittest.TestCase):
         for fields in ({"charge": 1}, {"charge": True}, {"spin": 2}, {"method": "uhf"}, {"system": "h2"}):
             with self.subTest(fields=fields), self.assertRaises(ValueError):
                 ChemistryRequest.parse({**self.custom.to_dict(), **fields})
+
+    def test_job_boundary_rejects_unsupported_xyz_before_queueing(self):
+        manager = JobManager(BoundedSemaphore(1))
+        try:
+            malformed = {**self.custom.to_dict(), "xyz": "2\n\nH 0 0 0\nH 0 0 nan"}
+            with self.assertRaises(ValueError):
+                manager.submit({"operation": "optimize", "request": malformed})
+            with self.assertRaisesRegex(ValueError, "Custom XYZ supports"):
+                manager.submit({"operation": "bond_scan", "request": self.custom.to_dict()})
+            self.assertFalse(manager.records)
+        finally:
+            manager.close()
 
     @unittest.skipUnless(importlib.util.find_spec("pyscf"), "Optional PySCF is unavailable")
     def test_optimization_matches_catalog(self):

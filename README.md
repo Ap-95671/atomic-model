@@ -27,6 +27,7 @@ Quantum Atom Lab is an interactive computational laboratory for atomic orbitals,
 | New browser laboratories | Slit diffraction, stationary barriers, Bell and Stern–Gerlach experiments, a harmonic oscillator, replayable diatomic dynamics, ideal crystal cells and chain phonons | The same numerical models run in the local application |
 | Atomic & Nuclear | Compare selected evaluated nuclides, follow seeded decay chains, calculate the hydrogen contact splitting, and inspect successive ionization energies | The same numerical and reference workflows run locally |
 | Research tools and SDK | Portable local notebooks, LaTeX equations, reproducible configurations, parameter sweeps, and report exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
+| AI for Science | Physics-informed Poisson solver, variational neural oscillator, constrained exponential inverse fit, learned pair potential and holdout-tested QM9 polarizability | Models run locally in the browser with documented benchmark scope |
 
 Analytical one-electron models use Coulomb wavefunctions. Numerical tools report method and grid or basis limits. Many-electron orbital shapes use screened effective charges, and recorded molecular results retain their original geometry, method and basis. Historical demonstrations illustrate the assumptions of earlier theories.
 

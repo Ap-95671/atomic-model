@@ -77,12 +77,15 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
   and ideal graphene, hBN, nanotube and C₆₀ structures. Measured band gaps,
   periodic DFT and interactions remain outside the models. DOS is a finite
   BZ histogram per cell/spin, with grid/binning artifacts.
-- Adaptive selection is a transparent measured lookup on exact benchmark
-  conditions. It abstains on held-out/new molecules. No generalizable predictor,
-  ML, calibrated uncertainty, unseen-molecule regret or publication claim.
-- Molecular dynamics covers collinear harmonic diatomics with a seed,
-  velocity Verlet, trajectory replay and a closed-form reference. It models
-  no thermal bath, reaction path or bond formation and breaking.
+- Adaptive chemistry method selection remains a transparent lookup on exact
+  benchmark conditions. Its guidance abstains on held-out or new molecules.
+  The separate AI for Science workspace has bounded trained models and a
+  QM9 composition benchmark. Its molecular predictions omit isomer identity,
+  and its pair potential models synthetic two-body data.
+- Molecular dynamics covers harmonic diatomics and a periodic 27- or
+  64-particle Lennard–Jones model. The latter can sample an Andersen bath.
+  Reactive forces, bond formation and general force-field parameterization
+  remain outside the supported models.
 - Fields remain separate weak n=2 hydrogen Stark/Zeeman and Dirac experiments.
   More general combined-field manifolds and driven 3D views are incomplete.
 - Finite meshes may miss small lobes/tight cores. Thresholds are fractions of
@@ -92,9 +95,10 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
   captures and expression sweeps. Private file inputs and arbitrary solver
   outputs require their own exports. Further atomic-controller decomposition
   and all-device/GPU-state audits remain incomplete.
-- Browser checks and actual screenshots cover representative Chrome workflows,
-  not formal WCAG certification or proof of leak absence across drivers. No
-  total concurrent/GPU memory ceiling or every expensive worst case is measured.
+- Browser checks cover Chrome and selected Playwright Firefox/WebKit
+  workflows subject to runner availability. Native mobile and Safari browser
+  coverage, a formal accessibility audit, and full device/driver memory
+  evidence remain open. WebGPU is limited to a validated density workload.
 - SDK is an experimental local alpha with bundled data, not a stable release or
   published PyPI package. Owner license approval remains pending. No merges,
   force pushes or public production deployment are included in this work.

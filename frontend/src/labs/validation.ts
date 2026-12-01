@@ -1,8 +1,10 @@
 import { esc } from '../components/dom';
 import { csv, download } from '../services/export';
 import { runBenchmarks } from '../science/benchmarks';
+import { lazyMount } from '../app/navigation';
 import './quantum-experiments.css';
 
+const mountGpuDensity=lazyMount(async()=>(await import('./gpu-density')).mountGpuDensity);
 export function mountValidation(host: HTMLElement) {
   host.innerHTML = `<div class="lab-heading"><div><h1 tabindex="-1">Scientific Validation</h1>
     <p>Run fixed cases against analytical values and numerical error bounds on this device.</p></div></div>
@@ -19,6 +21,7 @@ export function mountValidation(host: HTMLElement) {
           <li><a href="https://docs.qcarchive.molssi.org/" target="_blank" rel="noreferrer">MolSSI QCArchive</a></li>
           <li><a href="https://nucleus.iaea.org/Pages/livechart-of-nuclides-av.aspx" target="_blank" rel="noreferrer">IAEA LiveChart of Nuclides</a></li>
         </ul></details>
+      <details data-gpu-panel class="assumptions"><summary>WebGPU density benchmark</summary><div data-gpu-target></div></details>
     </section>`;
   const summary = host.querySelector<HTMLElement>('[data-validation-summary]')!;
   const table = host.querySelector<HTMLElement>('[data-validation-table]')!;
@@ -44,6 +47,12 @@ export function mountValidation(host: HTMLElement) {
         item.error??'',item.relativeError??'',item.tolerance,String(item.passed)])]);
   host.querySelector<HTMLButtonElement>('[data-validation-json]')!.onclick = () =>
     download('scientific-validation.json',JSON.stringify({schema:'qal-validation-v1',records},null,2),'application/json');
+  const panel=host.querySelector<HTMLDetailsElement>('[data-gpu-panel]')!;
+  let unmountGpu:(()=>void)|undefined;
+  panel.ontoggle=()=>{
+    if(panel.open&&!unmountGpu)unmountGpu=mountGpuDensity(host.querySelector<HTMLElement>('[data-gpu-target]')!);
+    if(!panel.open){unmountGpu?.();unmountGpu=undefined;}
+  };
   run();
-  return () => {};
+  return()=>{panel.ontoggle=null;unmountGpu?.();};
 }

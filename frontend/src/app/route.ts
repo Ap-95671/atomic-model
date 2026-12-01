@@ -1,5 +1,5 @@
 /** Hash routes work on the local server and static hosts without rewrite rules. */
-export const labNames=['home','periodic','compare','atomic','molecular','dynamics','spectroscopy','experiments','computation','materials','nuclear','research','validation','history'] as const;
+export const labNames=['home','periodic','compare','atomic','molecular','dynamics','spectroscopy','experiments','computation','materials','nuclear','learning','research','validation','history'] as const;
 export type Lab=typeof labNames[number];
 const visited=new Map<string,string>();
 let lastScientificRoute:string|undefined;

@@ -92,3 +92,60 @@ test('research notebook captures a simulation and restores a reproducible sweep'
   await page.getByRole('link',{name:'Open configuration'}).click();
   await expect(page.getByRole('heading',{name:'Isotope comparison'})).toBeVisible();
 });
+
+test('learned models report benchmarks and the inverse tool accepts local observations', async({page})=>{
+  await page.goto('/#lab=learning&tool=poisson');
+  await expect(page.getByRole('heading',{name:'Poisson solution and residual'})).toBeVisible();
+  await expect(page.getByText('Trained collocation mean-square loss')).toBeVisible();
+  await page.getByRole('button',{name:'Neural wavefunction',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Harmonic oscillator ground-state benchmark'})).toBeVisible();
+  await page.getByRole('button',{name:'Learned pair potential',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Held-out pair energy and force'})).toBeVisible();
+  await page.getByRole('button',{name:'Molecular property prediction',exact:true}).click();
+  await expect(page.getByRole('heading',{name:/Polarizability prediction/})).toBeVisible();
+  await expect(page.getByText('90.2%',{exact:true})).toBeVisible();
+  await page.getByRole('button',{name:'Inverse problems',exact:true}).click();
+  await page.locator('select[name=source]').selectOption('csv');
+  await page.locator('[data-observations]').setInputFiles({name:'decay.csv',mimeType:'text/csv',
+    buffer:Buffer.from('t,y\n0,2\n1,1\n2,.5\n3,.25\n4,.125\n')});
+  await page.getByRole('button',{name:'Calculate',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Fitted decay rate and residuals'})).toBeVisible();
+  await expect(page.getByText('6.9315e-1',{exact:true})).toBeVisible();
+});
+
+test('periodic molecular dynamics renders a finite trajectory and exports it', async({page})=>{
+  await page.goto('/#lab=molecular&tool=md-box');
+  await expect(page.getByRole('heading',{name:'Periodic particle trajectory'})).toBeVisible();
+  await expect(page.locator('[data-box-projection] circle')).toHaveCount(27);
+  await expect(page.locator('[data-box-temperature]')).toHaveText('0.60000');
+  await page.getByRole('button',{name:'Step',exact:true}).click();
+  await expect(page.locator('[data-box-temperature]')).not.toHaveText('0.60000');
+  await page.locator('input[name=collisionRate]').fill('2');
+  await page.getByRole('button',{name:'Calculate',exact:true}).click();
+  await expect(page.getByText('Bath collisions',{exact:true})).toBeVisible();
+  const [file]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Export periodic trajectory JSON'}).click()]);
+  expect(file.suggestedFilename()).toBe('periodic-lj.json');
+});
+
+test('optional GPU validation renders the CPU reference with an explicit fallback', async({page})=>{
+  await page.goto('/#lab=validation');
+  await page.getByText('WebGPU density benchmark',{exact:true}).click();
+  await page.locator('select[name=backend]').selectOption('cpu');
+  await page.getByRole('button',{name:'Calculate density slice'}).click();
+  await expect(page.locator('[data-gpu-status]')).toHaveText('CPU selected.');
+  await expect(page.getByRole('img',{name:/Calculated probability-density slice/})).toBeVisible();
+  await expect(page.getByText('3.18310e-1',{exact:true})).toBeVisible();
+  await page.locator('select[name=backend]').selectOption('auto');
+  await page.getByRole('button',{name:'Calculate density slice'}).click();
+  await expect(page.locator('[data-gpu-status]')).toHaveText(/WebGPU result passed|CPU result shown|WebGPU adapter unavailable|CPU selected/, {timeout:12000});
+});
+
+test('scientific guide offers route-specific model explanations in a mobile viewport', async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.goto('/#lab=dynamics&tool=spatial');
+  await expect(page.locator('#lab-workspace h1')).toHaveText('Numerical wave propagation');
+  await page.getByRole('button',{name:'Scientific Guide',exact:true}).click();
+  await expect(page.getByRole('heading',{name:'Guide to Numerical wave propagation'})).toBeVisible();
+  await expect(page.getByText('Experiment to try',{exact:true})).toBeVisible();
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+});

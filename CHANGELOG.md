@@ -11,6 +11,9 @@
   nanomaterial structures and π models.
 - Added local notebooks with configuration hashes, expression sweeps, LaTeX
   and portable numerical and report exports.
+- Added periodic Lennard–Jones trajectories with optional Andersen collisions,
+  benchmarked scientific machine learning, model-specific guide explanations,
+  and a WebGPU density calculation with a validated CPU path.
 
 ## Quantum physics and materials development increment
 

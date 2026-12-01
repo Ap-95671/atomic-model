@@ -6,6 +6,9 @@ import { crystal } from './materials/crystal';
 import { chainModes } from './materials/phonons';
 import { simulateDiatomic } from './molecular/diatomic';
 import { dirichletEnergies, dirichletGroundState } from './tdse/eigen';
+import { decayFractions } from './nuclear/nuclides';
+import { hydrogenHyperfine, hydrogenReferenceHz } from './nuclear/hyperfine';
+import { nanomaterial } from './materials/nanomaterials';
 
 interface Benchmark {
   name: string;
@@ -86,6 +89,24 @@ const benchmarkCases: Benchmark[] = [
     method:'Mass-weighted harmonic dynamical matrix',inputs:'m₁ = 12 u, m₂ = 28 u, k = 8 eV Å⁻², a = 4 Å, q = 0',
     basis:'Rigid translation stretches no spring, so its restoring force and frequency vanish.',
     evaluate:()=>chainModes({kind:'di',massA:12,massB:28,spring:8,length:4},0).acoustic.omega,
+  },
+  {
+    name:'Parent population after one half-life',units:'fraction',expected:.5,tolerance:1e-14,
+    method:'Serial exponential decay',inputs:'λ = ln 2 per time unit, elapsed time = one time unit',
+    basis:'An initial parent population halves in one half-life for a constant hazard.',
+    evaluate:()=>decayFractions(1,Math.LN2)[0],
+  },
+  {
+    name:'Hydrogen ground-state hyperfine interval',units:'Hz',expected:hydrogenReferenceHz,tolerance:.003*hydrogenReferenceHz,
+    method:'Leading Fermi contact term',inputs:'Hydrogen-1, n = 1, zero external field',
+    basis:'Hydrogen maser measurement. A 0.3% tolerance allows omitted radiative and proton-structure corrections.',
+    evaluate:()=>hydrogenHyperfine(1).frequency,
+  },
+  {
+    name:'Graphene K-point band touching',units:'eV',expected:0,tolerance:1e-12,
+    method:'Nearest-neighbor honeycomb π model',inputs:'t = 2.7 eV, d = 1.42 Å, equal sublattices',
+    basis:'The three nearest-neighbor phases at K sum to zero. Tolerance covers floating-point evaluation.',
+    evaluate:()=>nanomaterial('graphene',1.42,2.7,0).conduction.at(-1)!,
   },
 ];
 

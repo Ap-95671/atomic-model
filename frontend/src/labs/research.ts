@@ -8,6 +8,21 @@ import { canonicalRoute, configurationId, defaultSweep, fields, fileLimit, newNo
 
 const storageKey='qal-research-notebooks-1', colors=['#68cce7','#efad79','#9bd6b6','#e6a4ce','#f7d578','#beb8f8'];
 const sections={objective:'Objective',method:'Mathematics and method',discussion:'Discussion and validation',limitations:'Limitations',references:'References',equation:'Equation'};
+function publicationPlot(plotSvg:SVGSVGElement,parameters:number[]){
+  const figure=plotSvg.cloneNode(true) as SVGSVGElement, ns='http://www.w3.org/2000/svg';
+  figure.setAttribute('viewBox','0 0 760 326');
+  const key=document.createElementNS(ns,'g');
+  parameters.forEach((value,i)=>{
+    const x=78+216*(i%3), y=299+16*Math.floor(i/3);
+    const mark=document.createElementNS(ns,'path'), text=document.createElementNS(ns,'text');
+    mark.setAttribute('d',`M${x} ${y-4}h16`);mark.setAttribute('stroke',colors[i]);mark.setAttribute('stroke-width','2');
+    text.setAttribute('x',String(x+22));text.setAttribute('y',String(y));text.setAttribute('fill','#dbe6ef');
+    text.textContent='y = '+value;
+    key.append(mark,text);
+  });
+  figure.append(key);
+  return figure;
+}
 function markdown(raw:string){
   const inline=(s:string)=>esc(s).replace(/\*\*([^*\n]+)\*\*/g,'<strong>$1</strong>').replace(/`([^`\n]+)`/g,'<code>$1</code>');
   return raw.trim().split(/\n\s*\n/).filter(Boolean).map(part=>{
@@ -140,10 +155,12 @@ export function mountResearch(host:HTMLElement){
       <button data-sweep-png>Export plot PNG</button></div>`;
     const svg=target.querySelector('svg')!;
     button('sweep-csv').onclick=()=>csv('qal-sweep.csv',sweepVersion,JSON.stringify(setup),
-      [[setup.xLabel,...series.map(entry=>setup.yLabel+' (y = '+entry.parameter+')')],
+      [[setup.xLabel,...series.map(entry=>setup.yLabel+' (y = '+entry.parameter+')')].map(label=>/^[=+@-]/.test(label)?"'"+label:label),
         ...x.map((position,i)=>[position,...series.map(entry=>entry.values[i])])]);
-    button('sweep-svg').onclick=()=>download('qal-sweep.svg',new XMLSerializer().serializeToString(svg),'image/svg+xml');
-    button('sweep-png').onclick=()=>void plotPng(svg,'qal-sweep.png').catch(()=>notice('PNG export failed. Try SVG export.'));
+    button('sweep-svg').onclick=()=>download('qal-sweep.svg',
+      new XMLSerializer().serializeToString(publicationPlot(svg,setup.parameters)),'image/svg+xml');
+    button('sweep-png').onclick=()=>void plotPng(publicationPlot(svg,setup.parameters),'qal-sweep.png')
+      .catch(()=>notice('PNG export failed. Try SVG export.'));
   }
   async function output(){
     const book=current;

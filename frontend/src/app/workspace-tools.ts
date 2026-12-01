@@ -12,6 +12,7 @@ const destinations=[
  ['Molecular structures','lab=molecular&tool=structures','Water, methane, benzene and other source conformers'],
  ['Molecule Builder','lab=molecular&tool=builder','Edit, compare, import and export Cartesian molecules'],
  ['Diatomic molecular dynamics','lab=molecular&tool=md','Harmonic bond, velocity Verlet, energy drift and trajectory export'],
+ ['Periodic molecular dynamics','lab=molecular&tool=md-box','Reduced-unit Lennard–Jones particles, NVE and Andersen thermostat'],
  ['MO reference diagrams','lab=molecular&tool=diagrams','Occupancy, bonding, spin'],
  ['Spectroscopy','lab=spectroscopy','Emission, absorption, photon wavelengths'],
  ['Quantum Dynamics','lab=dynamics','Wavefunction evolution'],
@@ -34,6 +35,7 @@ const destinations=[
  ['Hydrogen hyperfine structure','lab=nuclear&tool=hyperfine','Hydrogen contact splitting and the 21 cm transition'],
  ['Successive ionization','lab=nuclear&tool=ionization','NIST ground configurations and charge-dependent thresholds'],
  ['Research Workspace','lab=research','Notebooks, reproducible configurations, sweeps and report exports'],
+ ['AI for Science','lab=learning','Physics-informed integration, variational neural states, inverse problems and learned pair potentials'],
  ['Scientific Validation','lab=validation','Run analytical checks with explicit tolerances and export benchmark results'],
  ['Atomic Theory','lab=history','Timeline and side-by-side model comparison'],
 ];
