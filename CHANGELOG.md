@@ -1,5 +1,17 @@
 # Changelog
 
+## Laboratory and research workspace development increment
+
+- Added independently configurable spatial-grid and time-step diagnostics,
+  excited 1D states, separable 2D stationary states, and layered wave propagation.
+- Added evaluated isotope and ionization tools, seeded serial-decay statistics,
+  and a hydrogen hyperfine benchmark.
+- Added molecule editing and supported structure file formats, local XYZ
+  geometry optimization, P1 CIF import and reciprocal displays, and ideal
+  nanomaterial structures and π models.
+- Added local notebooks with configuration hashes, expression sweeps, LaTeX
+  and portable numerical and report exports.
+
 ## Quantum physics and materials development increment
 
 - Added browser labs for slit diffraction, stationary scattering, Bell–CHSH,

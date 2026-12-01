@@ -2,8 +2,9 @@ import { Playback } from '../components/playback';
 import { fieldImage } from '../components/field-image';
 import { plot } from '../components/plot';
 import { esc } from '../components/dom';
-import { csv, plotPng } from '../services/export';
+import { csv, download, plotPng } from '../services/export';
 import { LabSession, numberField, assumptions } from './session';
+import { compareFinal } from '../science/tdse/convergence';
 import { checkConfig, type Config, type Frame, type Setup, type Result } from '../science/tdse/model';
 
 function collect(config: Config, signal: AbortSignal, onFrame: (setup: Setup, frame: Frame, index: number) => void, retainAll = true) {
@@ -36,36 +37,27 @@ function collect(config: Config, signal: AbortSignal, onFrame: (setup: Setup, fr
   });
 }
 
-function compareFinal(base: Frame, fine: Frame, cellVolume: number) {
-  let overlapR = 0, overlapI = 0, densityError = 0;
-  for (let i = 0; i < base.real.length; i++) {
-    const a = base.real[i], b = base.imag[i], c = fine.real[i], d = fine.imag[i];
-    overlapR += a*c + b*d;
-    overlapI += a*d - b*c;
-    densityError += Math.abs(a*a + b*b - c*c - d*d);
-  }
-  const phase = Math.atan2(overlapI,overlapR), cosine = Math.cos(phase), sine = Math.sin(phase);
-  let difference = 0;
-  for (let i = 0; i < base.real.length; i++) {
-    const a = base.real[i], b = base.imag[i];
-    difference += (a*cosine - b*sine - fine.real[i])**2 + (a*sine + b*cosine - fine.imag[i])**2;
-  }
-  return {waveError:Math.sqrt(difference*cellVolume),densityError:densityError*cellVolume};
-}
-
 const controls = `<label>Dimensions<select name="dimension"><option value="1">1D</option><option value="2">2D</option></select></label>
   <label>Propagation method<select name="method"><option value="fft">Split-operator FFT</option><option value="cn">Crank–Nicolson</option></select></label>
   <label>Boundary<select name="boundary"><option value="periodic">Periodic</option><option value="absorbing">Absorbing edge layer</option><option value="hard-wall">Hard-wall Dirichlet</option></select></label>
   <label>Initial wavefunction<select name="initial"><option value="gaussian">Gaussian wave packet</option><option value="box">Infinite well ground state</option></select></label>
   <label>Potential<select name="potential"><option value="free">Free particle</option><option value="harmonic">Harmonic oscillator</option><option value="barrier">Rectangular barrier</option><option value="double-well">Two Gaussian wells</option><option value="double-slit">Finite double-slit barrier</option><option value="finite-well">Finite square well</option>
-    <option value="soft-coulomb">Soft Coulomb well</option><option value="custom">Custom expression</option></select></label>
+    <option value="soft-coulomb">Soft Coulomb well</option><option value="custom">Custom expression</option><option value="layers">Layered barriers</option></select></label>
   <div data-custom-potential hidden><label>Static potential V(x, y) / Eₕ<textarea name="expression" rows="3" maxlength="256" required>0.125*(x^2+y^2)</textarea></label>
     <p class="lab-explanation">x and y are in a₀ and y = 0 in 1D. Use explicit +, −, *, /, ^, parentheses, pi, abs, sqrt, exp, log, sin, cos and tanh. Enter a hyphen for subtraction. Sampled values must be finite and within ±1000 Eₕ.</p></div>
+  <label data-layered-potential hidden>Layers from left to right (width / a₀, height / Eₕ)
+    <textarea name="layers" rows="4" maxlength="512" required disabled>1.5,1
+4,0
+1.5,1</textarea></label>
+  <label data-2d-stationary hidden>Stationary comparison<select name="stationary2d"><option value="no">Propagation only</option>
+    <option value="yes">Also solve separable 2D Dirichlet states</option></select></label>
   <label>Samples per axis<select name="spatial_grid"><option>64</option><option>128</option><option selected>256</option><option>512</option><option>1024</option></select></label>
   ${numberField('length','Domain length / a₀',40,8,160,.1)}
+  ${numberField('mass','Particle mass / electron masses',1,.1,10,'any')}
   ${numberField('duration','Duration / atomic time',5,.05,80,.001)}
   ${numberField('dt','Maximum time step / atomic time',.025,.001,.2,.001)}
-  <label>Time-step convergence<select name="refine"><option value="no">Single run</option><option value="yes">Also run with half the requested time step</option></select></label>
+  <label>Time-step convergence<select name="refine"><option value="no">Single run</option><option value="yes">Also run with half the requested time step</option><option value="grid">Compare two spatial grids at the same time step</option>
+    <option value="both">Compare time step and grid independently</option></select></label>
   <fieldset><legend>Gaussian preparation</legend><div class="lab-field-grid">
   ${numberField('center','Initial x / a₀',-8,-80,80,.01)}${numberField('centerY','Initial y / a₀',0,-80,80,.01)}
   ${numberField('momentum','Initial pₓ / ℏ a₀⁻¹',1.5,-12,12,.01)}${numberField('momentumY','Initial pᵧ / ℏ a₀⁻¹',0,-12,12,.01)}
@@ -89,6 +81,7 @@ export function mountSpatialDynamics(host: HTMLElement) {
     }
     if (name === 'boundary') control('method').value=control('boundary').value==='hard-wall'?'cn':'fft';
     if (two) {
+      if(control('potential').value==='layers')control('potential').value='free';
       control('method').value='fft';
       if(control('boundary').value==='hard-wall')control('boundary').value='periodic';
       if(Number(control('spatial_grid').value)>128)control('spatial_grid').value='128';
@@ -102,6 +95,10 @@ export function mountSpatialDynamics(host: HTMLElement) {
     control('initial').options[1].disabled=control('boundary').value!=='hard-wall';
     if(control('initial').options[1].disabled&&control('initial').value==='box')control('initial').value='gaussian';
     control('potential').options[4].disabled=!two;
+    control('potential').querySelector<HTMLOptionElement>('option[value="layers"]')!.disabled=two;
+    control('stationary2d').closest('label')!.hidden=!two;
+    const layerEditor=session.form.querySelector<HTMLElement>('[data-layered-potential]')!;
+    layerEditor.querySelector('textarea')!.disabled=layerEditor.hidden=control('potential').value!=='layers';
     for (const opt of control('spatial_grid').options) opt.disabled=two ? Number(opt.value)>128 : opt.value==='64';
     const custom = control('potential').value === 'custom';
     const editor = session.form.querySelector<HTMLElement>('[data-custom-potential]')!;
@@ -120,12 +117,19 @@ export function mountSpatialDynamics(host: HTMLElement) {
     const entries = [...p].filter(([key]) => key !== 'refine');
     const config = Object.fromEntries(entries.map(([key,value])=>[
       key==='spatial_grid'?'grid':key,
-      ['method','boundary','potential','initial','expression'].includes(key)?value:Number(value),
+            key==='stationary2d' ? value==='yes' :
+      ['method','boundary','potential','initial','expression','layers'].includes(key)?value:Number(value),
     ])) as unknown as Config;
     void session.run(async (signal, report) => {
       checkConfig(config);
-      const fineConfig = p.get('refine')==='yes' ? {...config,dt:config.dt/2} : undefined;
-      if (fineConfig) checkConfig(fineConfig);
+      const refine=p.get('refine'), comparisons: {kind:'time'|'grid';config:Config}[]=[];
+      if (refine==='yes' || refine==='both') comparisons.push({kind:'time',config:{...config,dt:config.dt/2,stationary2d:false}});
+      if (refine==='grid' || refine==='both') {
+        const maximum=config.dimension===1?1024:128;
+        const other=config.grid===maximum?config.grid/2:config.grid*2;
+        comparisons.push({kind:'grid',config:{...config,grid:other,stationary2d:false}});
+      }
+      for (const comparison of comparisons) checkConfig(comparison.config);
       const run = await collect(config, signal, (setup, frame, index) => {
         report(`Recorded frame ${index + 1} · time ${frame.time.toFixed(3)} / ${setup.config.duration} a.u.`);
         if (index !== 0) return;
@@ -141,12 +145,19 @@ export function mountSpatialDynamics(host: HTMLElement) {
           fieldImage(canvas,config.grid,i=>density[i],'density',Math.max(...density,1e-12));
         }
       });
-      if (!fineConfig) return {...run, convergence:undefined};
-      const fine = await collect(fineConfig,signal,(setup,frame,index) => {
-        report(`Half-step run, frame ${index+1} · time ${frame.time.toFixed(3)} / ${setup.config.duration} a.u.`);
-      },false);
-      const convergence = compareFinal(run.frames.at(-1)!,fine.frames[0],run.result.setup.dx**config.dimension);
-      return {...run,convergence:{...convergence,dt:fine.result.setup.dt}};
+      const convergence=[];
+      for (const comparison of comparisons) {
+        const extended = await collect(comparison.config,signal,(setup,frame,index) => {
+          report(`${comparison.kind==='time'?'Half-step':'Second-grid'} run, frame ${index+1} · time ${frame.time.toFixed(3)} / ${setup.config.duration} a.u.`);
+        },false);
+        const a={frame:run.frames.at(-1)!,setup:run.result.setup};
+        const b={frame:extended.frames[0],setup:extended.result.setup};
+        const [coarse,fine]=a.setup.dx>=b.setup.dx?[a,b]:[b,a];
+        convergence.push({...compareFinal(coarse.frame,coarse.setup,fine.frame,fine.setup),
+          kind:comparison.kind,g1:coarse.setup.config.grid,g2:fine.setup.config.grid,
+          dx1:coarse.setup.dx,dx2:fine.setup.dx,dt1:coarse.setup.dt,dt2:fine.setup.dt});
+      }
+      return {...run,convergence};
     }, ({result,frames,convergence}) => {
       const {setup} = result, {x, dx, dt, steps} = setup;
       const two=config.dimension===2;
@@ -158,14 +169,55 @@ export function mountSpatialDynamics(host: HTMLElement) {
         <dl class="result-metrics" data-frame-metrics></dl><div data-wave-plot>${two?'<canvas role="img" aria-label="Numerical wavefunction in the xy plane" style="width:min(100%, 34rem);image-rendering:pixelated"></canvas><p data-field-units class="lab-explanation"></p>':''}</div>
         <p>Recorded norm error ${result.maxNormError.toExponential(3)}. ${result.maxEnergyChange===null?'Energy drift applies to static closed runs.':`Recorded energy drift ${result.maxEnergyChange.toExponential(3)} Eₕ.`}</p>
         ${result.warnings.map(w=>`<p class="callout">${esc(w)}</p>`).join('')}
-        ${convergence ? `<div class="lab-table-scroll"><table><caption>Time-step convergence at the final frame (fixed spatial grid)</caption>
-          <thead><tr><th scope="col">Refined Δt / a.u.</th><th scope="col">Phase-aligned wavefunction L² difference</th><th scope="col">Density L¹ difference</th></tr></thead>
-          <tbody><tr><td>${convergence.dt.toPrecision(5)}</td><td data-time-error>${convergence.waveError.toExponential(4)}</td><td>${convergence.densityError.toExponential(4)}</td></tr></tbody></table></div>` : ''}
-        ${result.eigen ? `<details class="assumptions"><summary>Stationary Dirichlet spectrum and normalized ground state</summary>
-          <p>Lowest six grid energies / Eₕ: ${result.eigen.energies.map(value=>value.toFixed(7)).join(', ')}. Ground-state Hamiltonian residual ${result.eigen.residual.toExponential(3)} Eₕ.</p>
-          ${plot([{label:'Ground eigenfunction',x,y:Array.from(result.eigen.state),color:'#68cce7'}],'Position / a₀','Amplitude / a₀⁻½','Numerical ground state of the static Hamiltonian')}</details>` : ''}
+        ${convergence.length ? `<div class="lab-table-scroll"><table><caption>Final-state convergence with global phase aligned on the coarse grid</caption>
+          <thead><tr><th scope="col">Refinement</th><th scope="col">Cells per axis</th><th scope="col">Δt / a.u.</th><th scope="col">Wavefunction L²</th><th scope="col">Density L¹</th><th scope="col">Norm difference</th><th scope="col">Energy difference / Eₕ</th></tr></thead>
+          <tbody>${convergence.map(c=>`<tr><th scope="row">${c.kind==='time'?'Time step':'Spatial grid'}</th><td>${c.g1} / ${c.g2}</td>
+            <td>${c.dt1.toPrecision(4)} / ${c.dt2.toPrecision(4)}</td><td ${c.kind==='time'?'data-time-error':'data-grid-error'}>${c.waveError.toExponential(4)}</td>
+            <td>${c.densityError.toExponential(4)}</td><td>${c.normDifference.toExponential(4)}</td><td>${c.energyDifference?.toExponential(4)??'—'}</td></tr>`).join('')}</tbody></table>
+          <p class="lab-explanation">Grid comparison interpolates the finer complex state to the coarser grid with cubic weights. The time step is fixed during spatial refinement. Density is integrated with the coarse cell volume.</p></div>` : ''}
+        ${result.eigen || result.eigen2d ? `<details class="assumptions"><summary>${result.eigen?'Stationary Dirichlet spectrum and normalized ground state':'Separable 2D Dirichlet spectrum'}</summary>
+          <label>Stationary eigenstate<select data-stationary-level>${(result.eigen?.energies??result.eigen2d!.states.map(s=>s.energy)).map((energy,index)=>
+            `<option value="${index}">State ${index+1} · ${energy.toFixed(7)} Eₕ</option>`).join('')}</select></label>
+          <p data-stationary-info></p><div data-stationary-view></div>
+          <div class="lab-actions"><button data-stationary-json>Export stationary states JSON</button></div></details>` : ''}
         <div class="lab-actions"><button type="button" data-propagation-csv>Export diagnostics CSV</button><button type="button" data-propagation-png>Export plot PNG</button></div>
         ${assumptions('Position and momentum are conditioned on surviving norm. Left, interaction and right are raw regional probabilities. They approximate reflection and transmission only after separation, before edge loss or wraparound. Current is the x-component using centered spatial differences. Phase is omitted where amplitude is negligible. Recorded norm and energy diagnostics sample the saved frames. Refinement is needed to establish convergence.')}`;
+      if (result.eigen || result.eigen2d) {
+        const levels=session.result.querySelector<HTMLSelectElement>('[data-stationary-level]')!;
+        const info=session.result.querySelector<HTMLElement>('[data-stationary-info]')!;
+        const field=session.result.querySelector<HTMLElement>('[data-stationary-view]')!;
+        const canvas=result.eigen2d ? document.createElement('canvas') : undefined;
+        if (canvas) {
+          canvas.setAttribute('role','img');
+          canvas.setAttribute('aria-label','Squared amplitude of the selected stationary eigenstate');
+          canvas.style.width='min(100%, 34rem)';
+          field.append(canvas);
+        }
+        function drawEigen() {
+          const index=Number(levels.value);
+          if (result.eigen) {
+            const selected=result.eigen.states[index];
+            info.textContent=`Hamiltonian residual ${selected.residual.toExponential(3)} Eₕ.`;
+            field.innerHTML=plot([{label:'Eigenfunction',x,y:Array.from(selected.state),color:'#68cce7'}],
+              'Position / a₀','Amplitude / a₀⁻½','Numerical stationary Dirichlet state');
+          } else if (result.eigen2d && canvas) {
+            const selected=result.eigen2d.states[index];
+            info.textContent=`Factor levels (nₓ, nᵧ) = (${selected.indices.join(', ')}), zero indexed. Residual bound ${selected.residual.toExponential(3)} Eₕ. The stationary comparison uses Dirichlet walls and its own grid; the propagated packet uses its selected boundary.`;
+            const peak=selected.state.reduce((max,value)=>Math.max(max,value*value),0);
+            fieldImage(canvas,config.grid,i=>selected.state[i]**2,'density',peak);
+          }
+        }
+        levels.onchange=drawEigen;
+        drawEigen();
+        session.result.querySelector<HTMLButtonElement>('[data-stationary-json]')!.onclick=()=>{
+          const eigen=result.eigen?.states.map(({state,residual},i)=>({energy:result.eigen!.energies[i],residual,state:Array.from(state)})) ??
+            result.eigen2d!.states.map(state=>({...state,state:Array.from(state.state)}));
+          const spacing=result.eigen2d?.dx??dx;
+          download('dirichlet-eigenstates.json',JSON.stringify({model:'Central finite differences / Dirichlet',energy_unit:'Hartree',
+            length_unit:'a0',dimension:config.dimension,grid:config.grid,dx:spacing,first_coordinate_a0:-config.length/2+spacing,
+            settings:Object.fromEntries(p),states:eigen}),'application/json');
+        };
+      }
       const metrics=session.result.querySelector('[data-frame-metrics]')!;
       const view=session.result.querySelector<HTMLSelectElement>('[data-field-view]')!;
       const hostPlot=session.result.querySelector<HTMLElement>('[data-wave-plot]')!;

@@ -14,7 +14,14 @@ with dₕₖₗ = 2π/‖hb₁ + kb₂ + lb₃‖. Coordination is a distance sh
 in the infinite lattice. In HCP, changing c/a can split equivalent
 neighbors. Packing uses equal hard spheres of radius half the shortest
 distance. Rock-salt packing uses this same idealized convention.
-The CIF exporter writes every supercell site explicitly in P1.
+The reciprocal view plots indices from −2 to 2 and shows the selected Miller
+vector. The CIF importer accepts one explicit P1 block with fractional,
+fully occupied sites and up to 128 basis sites in 32 KiB. A triclinic cell
+uses its three lengths and angles. The importer validates atom symbols,
+periodic overlaps, allowed symmetry, and resource limits before calculating
+distances. The exporter writes either the imported unit cell or all
+generated supercell sites in P1. Supercells larger than the import limit can
+be opened in an external CIF reader.
 [IUCr CIF specification](https://www.iucr.org/what-we-do/digital-standards/cif/specification)
 
 **Chain phonons** computes longitudinal modes of infinite monoatomic and
@@ -28,6 +35,15 @@ schematic common magnification. Temperature controls the mode occupation
 1/[exp(ℏω/kᵦT)−1], excluding the rigid translation at zero frequency.
 The model omits anharmonic effects and thermal expansion.
 
-CIF import, arbitrary crystallographic bases, finite lattice defects,
-nanotube chirality, fullerenes and material-specific or ab initio bands
-remain open. [Scientific validation](SCIENTIFIC_VALIDATION.md)
+**Nanomaterials** shows finite ideal graphene and hBN patch geometry and
+nearest-neighbor π bands. The hBN gap is set by the selected sublattice
+energy difference. The nanotube tool rolls a honeycomb along
+**C** = n**a₁** + m**a₂**, enumerates the axial cell, and samples the nearest
+positive and negative zone-folded subbands. The ideal gap class follows
+(n−m) modulo 3. Curvature, relaxation and many-body effects are omitted.
+C₆₀ uses a regular truncated icosahedron with 60 vertices and 90 edges,
+with geometry-only output. [Nanotube reference](https://doi.org/10.1103/PhysRevLett.68.1579)
+[C₆₀ reference](https://doi.org/10.1038/318162a0)
+
+Non-P1 expansion, defects, material-specific gap predictions and ab initio
+periodic bands remain open. [Scientific validation](SCIENTIFIC_VALIDATION.md)

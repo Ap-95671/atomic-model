@@ -16,11 +16,13 @@ interpretation. WebGL volume opacity visualizes sampled relative density.
 Optical relaxation and dephasing rates are phenomenological. The ionization
 threshold comparison leaves continuum dynamics open.
 
-The [4.0 development report](QUANTUM_LAB_4_IMPLEMENTATION.md) describes newer
+The [4.0 development report](QUANTUM_LAB_4_IMPLEMENTATION.md) describes earlier
 branch work. The coherent-drive experiment is a closed two-state model and
 omits spontaneous decay, fluorescence and ionization. Historical scattering
 captures a point-Coulomb fixed-target limit. Dense orbital particles and density
 slices use the existing Coulomb models. See [rendering limits](RENDERING_ENGINE.md).
+The [laboratory continuation](QUANTUM_LAB_4_CONTINUED_LABS.md) records the new
+solvers, data sources, notebook workflows and validation scope.
 
 Every implemented screen calculates its stated model or explicitly shows source
 reference data. No missing engine is represented by successful fake output.
@@ -28,7 +30,9 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
 
 - Atomic Explorer remains nonrelativistic hydrogenic; many-electron Z_eff is
   illustrative. Ion/isotope uncertainty and schematic nuclei remain explicit.
-  No self-consistent general atom, QED, finite nucleus or hyperfine model.
+  The Atomic & Nuclear lab adds the leading hydrogen nS Fermi-contact term.
+  General self-consistent relativistic atoms, nuclear structure corrections,
+  and QED remain outside these models.
 - Dynamics supports the preserved two-state well, 1–8-state well and finite
   one-electron spectral models. Spatial TDSE propagation uses fixed grids and
   listed potentials, including supported drives, with 3D execution available
@@ -50,8 +54,8 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
   HF/DFT GET retains its 12-second bound. `max_memory=384` MiB is a PySCF
   workspace hint, not a hard OS memory cap. Input/basis/CI limits remain essential.
 - Geometry/vibrations: closed-shell RHF/PBE/B3LYP only, 2–5 atoms, ≤50 AOs,
-  analytic-gradient local BFGS; no import, open-shell optimization, global minimum
-  or transition-state guarantee. Harmonic modes project rigid motion, use average
+  analytic-gradient local BFGS and bounded XYZ import. Open-shell optimization,
+  global minima and transition-state searches remain open. Harmonic modes project rigid motion, use average
   atomic masses and are unscaled. No isotope controls or IR/Raman intensities.
   Imaginary frequencies indicate instability, not negative-energy absorption.
 - Post-HF: restricted reference, ≤5 atoms / ≤30 AOs; finite CI/active spaces.
@@ -69,24 +73,25 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
   computational-basis shots; no mid-circuit conditionals, hardware or noise.
   Molecular VQE is H2/STO-3G only; the H2-specific doubles ansatz is sufficient
   in that parity sector, with no general-molecule/quantum-advantage implication.
-- Materials are analytic nearest-neighbor chain/square/honeycomb models with
-  illustrative inputs; no real-material data integration, experimental band-gap
-  prediction, periodic DFT or interacting solid-state calculation. DOS is a
-  finite BZ histogram per cell/spin, with grid/binning artifacts.
+- Materials include illustrative nearest-neighbor hopping, P1 CIF geometry,
+  and ideal graphene, hBN, nanotube and C₆₀ structures. Measured band gaps,
+  periodic DFT and interactions remain outside the models. DOS is a finite
+  BZ histogram per cell/spin, with grid/binning artifacts.
 - Adaptive selection is a transparent measured lookup on exact benchmark
   conditions. It abstains on held-out/new molecules. No generalizable predictor,
   ML, calibrated uncertainty, unseen-molecule regret or publication claim.
-- Nuclear MD and verified reaction/transition-state pathways remain unimplemented.
-  They need a validated force/time-integration/trajectory workflow and Hessian-
-  supported stationary-point/path validation; no interpolated proxy is shipped.
+- Molecular dynamics covers collinear harmonic diatomics with a seed,
+  velocity Verlet, trajectory replay and a closed-form reference. It models
+  no thermal bath, reaction path or bond formation and breaking.
 - Fields remain separate weak n=2 hydrogen Stark/Zeeman and Dirac experiments.
   More general combined-field manifolds and driven 3D views are incomplete.
 - Finite meshes may miss small lobes/tight cores. Thresholds are fractions of
   sampled amplitude/density peaks, not enclosed probabilities. Source PubChem
   conformers are not optimized unless that separate calculation succeeds.
-- Single local presets do not yet provide named portable workspaces or full
-  atomic/camera state serialization. Further atomic-controller decomposition,
-  chunk splitting and all-device/GPU-state audits remain incomplete.
+- The Research Workspace supports portable local notebooks with explicit route
+  captures and expression sweeps. Private file inputs and arbitrary solver
+  outputs require their own exports. Further atomic-controller decomposition
+  and all-device/GPU-state audits remain incomplete.
 - Browser checks and actual screenshots cover representative Chrome workflows,
   not formal WCAG certification or proof of leak absence across drivers. No
   total concurrent/GPU memory ceiling or every expensive worst case is measured.

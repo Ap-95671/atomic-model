@@ -1,5 +1,6 @@
 export type Vector3 = [number,number,number];
-type Site = {fraction:Vector3; element:string};
+export type Site = {fraction:Vector3; element:string};
+export type Basis = [Vector3,Vector3,Vector3];
 export const crystalNames = ['sc','bcc','fcc','hcp','diamond','rocksalt'] as const;
 export type CrystalName = typeof crystalNames[number];
 
@@ -26,29 +27,47 @@ export function crystal(name: CrystalName, a: number, c: number, repeat: number,
       miller.some(value=>!Number.isInteger(value) || Math.abs(value)>6) || !miller.some(Boolean)) {
     throw new Error('Choose a supported crystal, 1–4 repeats, nonzero Miller indices within ±6 and, for HCP, 0.8 ≤ c/a ≤ 2.5.');
   }
-  const axes: [Vector3,Vector3,Vector3] = [[a,0,0],name==='hcp'?[-a/2,Math.sqrt(3)*a/2,0]:[0,a,0],[0,0,name==='hcp'?c:a]];
+  const axes: Basis = [[a,0,0],name==='hcp'?[-a/2,Math.sqrt(3)*a/2,0]:[0,a,0],[0,0,name==='hcp'?c:a]];
+  return crystalGeometry(axes,bases[name],repeat,miller);
+}
+
+export function crystalGeometry(axes:Basis, basis:Site[], repeat:number, miller:Vector3, imported=false) {
+  if(!basis.length||!Number.isInteger(repeat)||repeat<1||repeat>4||repeat**3*basis.length>4096||
+    miller.some(value=>!Number.isInteger(value)||Math.abs(value)>6)||!miller.some(Boolean))
+    throw new Error('Use 1–4 repeats, at most 4,096 generated sites and nonzero Miller indices within ±6.');
   const toWorld = (fraction: Vector3) => axes[0].map((_,i)=>axes.reduce((sum,v,j)=>sum+v[i]*fraction[j],0)) as Vector3;
   const volume = dot3(axes[0],cross3(axes[1],axes[2]));
-  const reciprocal = axes.map((_,i)=>scale(cross3(axes[(i+1)%3],axes[(i+2)%3]),2*Math.PI/volume)) as [Vector3,Vector3,Vector3];
+  const reciprocal = axes.map((_,i)=>scale(cross3(axes[(i+1)%3],axes[(i+2)%3]),2*Math.PI/volume)) as Basis;
   const planeNormal = reciprocal[0].map((_,i)=>reciprocal.reduce((sum,v,j)=>sum+v[i]*miller[j],0)) as Vector3;
   const spacing = 2*Math.PI/Math.hypot(...planeNormal);
-  const basis = bases[name];
   const translation = cells(repeat);
   const atoms = translation.flatMap(i=>translation.flatMap(j=>translation.flatMap(k=>basis.map(({fraction,element})=>{
     const f: Vector3 = [fraction[0]+i,fraction[1]+j,fraction[2]+k];
     return {element,fraction:f,position:toWorld(f)};
   }))));
-  const reference = basis[0].fraction;
-  const distances: number[] = [];
-  for (const i of neighbors) for (const j of neighbors) for (const k of neighbors) {
+  function shell(reference:Vector3, exact:boolean){
+    let nearest=Math.min(...axes.map(v=>Math.hypot(...v))),coordination=0;
     for (const {fraction} of basis) {
-      const distance = Math.hypot(...toWorld([fraction[0]+i-reference[0],fraction[1]+j-reference[1],fraction[2]+k-reference[2]]));
-      if (distance>1e-8) distances.push(distance);
+      const delta=fraction.map((coordinate,i)=>coordinate-reference[i]) as Vector3;
+      const translations=exact?reciprocal.map((vector,i)=>{
+        // The component of a Cartesian vector along a reciprocal direction bounds its fractional coordinate.
+        const bound=nearest*(1+1e-7)*Math.hypot(...vector)/(2*Math.PI);
+        const lower=Math.ceil(-bound-delta[i]), upper=Math.floor(bound-delta[i]);
+        if(upper-lower>16)throw new Error('The cell is too skewed for the bounded nearest-neighbor search.');
+        return cells(Math.max(0,upper-lower+1)).map(i=>i+lower);
+      }):[neighbors,neighbors,neighbors];
+      for(const i of translations[0])for(const j of translations[1])for(const k of translations[2]){
+        const distance=Math.hypot(...toWorld([delta[0]+i,delta[1]+j,delta[2]+k]));
+        if(distance<1e-8)continue;
+        if(distance<nearest*(1-1e-7)){nearest=distance;coordination=1;}
+        else if(Math.abs(distance-nearest)<nearest*1e-7)coordination++;
+      }
     }
+    return {nearest,coordination};
   }
-  const nearest = Math.min(...distances);
-  const coordination = distances.filter(d=>Math.abs(d-nearest)<nearest*1e-7).length;
-  const packing = basis.length*4*Math.PI*(nearest/2)**3/(3*volume);
+  const {nearest,coordination}=shell(basis[0].fraction,imported);
+  const shortest=imported?Math.min(nearest,...basis.slice(1).map(site=>shell(site.fraction,true).nearest)):nearest;
+  const packing = basis.length*4*Math.PI*(shortest/2)**3/(3*volume);
 
   const vertices: Vector3[] = [0,1].flatMap(i=>[0,1].flatMap(j=>[0,1].map(k=>[i,j,k] as Vector3)));
   const edges = vertices.flatMap((p,i)=>vertices.slice(i+1).flatMap(q=>
@@ -77,11 +96,15 @@ export function crystal(name: CrystalName, a: number, c: number, repeat: number,
 }
 
 export function crystalCif(name: CrystalName, a: number, c: number, repeat: number, structure: ReturnType<typeof crystal>) {
+  return explicitCif(name,[a,a,name==='hcp'?c:a],[90,90,name==='hcp'?120:90],repeat,structure.atoms);
+}
+
+export function explicitCif(name:string,lengths:Vector3,angles:Vector3,repeat:number,atoms:Site[]) {
   return [
     `data_qal_${name}`, '_symmetry_space_group_name_H-M "P 1"', '_symmetry_Int_Tables_number 1',
-    `_cell_length_a ${a*repeat}`, `_cell_length_b ${a*repeat}`, `_cell_length_c ${(name==='hcp'?c:a)*repeat}`,
-    '_cell_angle_alpha 90','_cell_angle_beta 90',`_cell_angle_gamma ${name==='hcp'?120:90}`,
+    ...lengths.map((length,i)=>`_cell_length_${'abc'[i]} ${length*repeat}`),
+    ...angles.map((angle,i)=>`_cell_angle_${['alpha','beta','gamma'][i]} ${angle}`),
     'loop_', '_atom_site_label', '_atom_site_type_symbol', '_atom_site_fract_x','_atom_site_fract_y','_atom_site_fract_z',
-    ...structure.atoms.map(({element,fraction},i)=>`${element}${i+1} ${element} ${fraction.map(v=>(v/repeat).toFixed(10)).join(' ')}`),
+    ...atoms.map(({element,fraction},i)=>`${element}${i+1} ${element} ${fraction.map(v=>(v/repeat).toFixed(10)).join(' ')}`),
   ].join('\n')+'\n';
 }

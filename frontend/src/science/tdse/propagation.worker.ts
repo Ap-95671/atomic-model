@@ -16,7 +16,8 @@ scope.onmessage = ({data}: MessageEvent<Config>) => {
     }
     const result = step.value;
     const buffers = [result.potential.buffer];
-    if (result.eigen) buffers.push(result.eigen.state.buffer);
+    if (result.eigen) for (const {state} of result.eigen.states) buffers.push(state.buffer);
+    if (result.eigen2d) for (const {state} of result.eigen2d.states) buffers.push(state.buffer);
     scope.postMessage({type: 'done', result}, buffers);
   } catch (error) {
     scope.postMessage({type: 'error', message: (error as Error).message});

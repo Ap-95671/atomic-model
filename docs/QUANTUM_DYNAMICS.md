@@ -35,6 +35,10 @@ closed runs. Mean position and momentum are conditional on surviving norm.
 The FFT momentum integrates the momentum distribution. Hard-wall momentum
 uses the centered derivative. The displayed current is the x component and
 uses a centered finite difference even in the FFT runs.
+The particle mass is adjustable in electron masses. The kinetic energy,
+current and absorbing-run diagnostics use that same mass. Layered 1D
+potentials share their width and height parser with Stationary tunneling. The
+layers are sampled in the propagation grid and can be refined.
 
 The maximum browser grid is 1,024 points in 1D or 128² in 2D. The step caps are
 4,000 and 800 respectively. A 12-second worker deadline and a maximum of 41
@@ -70,10 +74,13 @@ math functions. The tokenizer limits expressions to 256 characters and
 magnitudes exceeding 1,000 Eₕ. Configured driving remains separate.
 
 For static 1D Dirichlet runs, Sturm counts and bisection find the lowest
-six eigenvalues of the tridiagonal Hamiltonian. Shifted inverse iteration
-recovers the normalized ground eigenvector and the application reports
-‖Hψ−Eψ‖₂. The result describes the grid Hamiltonian. Resolving a narrow
-well or avoiding box-boundary effects requires spatial refinement.
+six eigenvalues of the tridiagonal Hamiltonian. Pivoted shifted inverse
+iteration with reorthogonalization recovers their eigenvectors. The selector
+displays each normalized eigenfunction and reports ‖Hψ−Eψ‖₂. Static 2D
+potentials that are additively separable on the Dirichlet grid use tensor
+products of independent 1D states. That stationary boundary condition is
+independent of the FFT propagation boundary. Nonseparable and driven
+systems have no 2D stationary result here.
 
 Optional time-step convergence runs a second worker with half the requested
 step on the **same** grid. Both runs obey the original per-run step and
@@ -83,3 +90,12 @@ phases, and separately integrates the absolute difference of their densities.
 With absorbing boundaries these metrics include the effects of differing
 survival probabilities. They measure time-discretization sensitivity on
 the chosen grid.
+
+Grid refinement keeps the effective time step fixed and compares neighboring
+resolutions, up to the browser grid limit. It interpolates the finer complex
+state with cubic weights and extends samples with periodic wrapping or odd
+reflection through a Dirichlet wall. The comparison aligns global phase and
+reports the integrated wavefunction and density differences, norm difference
+and energy difference for static closed runs. A sharp barrier or unresolved
+feature can reduce the observed order of convergence. These are two-run
+sensitivity measures.

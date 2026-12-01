@@ -1,20 +1,9 @@
 import { plot } from '../components/plot';
 import { csv } from '../services/export';
-import { scattering, type Layer } from '../science/experiments/scattering';
+import { parseLayers, scattering } from '../science/experiments/scattering';
 import { assumptions, LabSession, numberField } from './session';
 
 const modelName = '1D stationary scattering / piecewise-constant real potential';
-
-function parseLayers(text: string): Layer[] {
-  if (text.length > 512) throw new Error('The custom potential exceeds 512 characters.');
-  return text.trim().split(/\r?\n/).map((line,i) => {
-    const fields = line.trim().split(/\s*,\s*/);
-    if (fields.length !== 2 || fields.some(value => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value))) {
-      throw new Error(`Line ${i+1} must contain two decimal numbers: width, height.`);
-    }
-    return {width:Number(fields[0]),height:Number(fields[1])};
-  });
-}
 
 export function mountStationaryTunneling(host: HTMLElement) {
   const session = new LabSession(host,'stationary-tunneling','Stationary Quantum Tunneling',

@@ -2,15 +2,32 @@ export interface Layer {
   width: number;
   height: number;
 }
-type Wave = {r: number; i: number; dr: number; di: number; logScale: number};
+export function parseLayers(text: string): Layer[] {
+  if (text.length > 512) throw new Error('The custom potential exceeds 512 characters.');
+  return text.trim().split(/\r?\n/).map((line,i) => {
+    const fields = line.trim().split(/\s*,\s*/);
+    if (fields.length !== 2 || fields.some(value => !/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$/.test(value))) {
+      throw new Error(`Line ${i+1} must contain two decimal numbers: width, height.`);
+    }
+    return {width:Number(fields[0]),height:Number(fields[1])};
+  });
+}
 
-export function scattering(layers: Layer[], mass: number, energy: number, profile = true) {
-  if (!Number.isFinite(mass) || mass < .1 || mass > 10 || !Number.isFinite(energy) || energy < .01 || energy > 20 ||
-      !layers.length || layers.length > 12 || layers.some(({width, height}) =>
+export function validateLayers(layers: Layer[]) {
+  if (!layers.length || layers.length > 12 || layers.some(({width, height}) =>
         !Number.isFinite(width) || width < .05 || width > 12 || !Number.isFinite(height) || Math.abs(height) > 20) ||
       layers.reduce((sum, layer) => sum + layer.width, 0) > 60) {
     throw new Error('Use 1–12 layers, total width ≤60 a₀, individual widths 0.05–12 a₀ and heights −20 to 20 Eₕ.');
   }
+}
+
+type Wave = {r: number; i: number; dr: number; di: number; logScale: number};
+
+export function scattering(layers: Layer[], mass: number, energy: number, profile = true) {
+  if (!Number.isFinite(mass) || mass < .1 || mass > 10 || !Number.isFinite(energy) || energy < .01 || energy > 20) {
+    throw new Error('Use a mass of 0.1–10 electron masses and energy of 0.01–20 Eₕ.');
+  }
+  validateLayers(layers);
   const k = Math.sqrt(2 * mass * energy);
   const span = layers.reduce((sum, layer) => sum + layer.width, 0);
   let wave: Wave = {r: 1, i: 0, dr: 0, di: 1, logScale: 0};

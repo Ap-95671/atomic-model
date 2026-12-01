@@ -21,6 +21,8 @@ const laboratories = [
  ['computation', 'Computational Chemistry', 'Run HF, DFT and related methods with local Python and optional PySCF.'],
  ['experiments&tool=quantum&sub=circuits', 'Quantum Computing', 'Build small ideal circuits. Molecular VQE and noisy qubit models require local Python.'],
  ['materials', 'Quantum Materials', 'Calculate tight-binding bands, crystal geometry and chain phonons.'],
+ ['nuclear', 'Atomic & Nuclear', 'Compare evaluated nuclides, ionization thresholds and hydrogen hyperfine splitting.'],
+ ['research', 'Research Workspace', 'Save configurations, calculate parameter sweeps and export reports.'],
  ['validation', 'Scientific Validation', 'Run analytical benchmarks and inspect numerical error.'],
  ['history', 'Atomic Theory', 'Compare the evidence behind eight atomic models.'],
 ];

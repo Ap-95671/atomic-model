@@ -1,10 +1,16 @@
 /** Hash routes work on the local server and static hosts without rewrite rules. */
-export const labNames=['home','periodic','compare','atomic','molecular','dynamics','spectroscopy','experiments','computation','materials','validation','history'] as const;
+export const labNames=['home','periodic','compare','atomic','molecular','dynamics','spectroscopy','experiments','computation','materials','nuclear','research','validation','history'] as const;
 export type Lab=typeof labNames[number];
 const visited=new Map<string,string>();
+let lastScientificRoute:string|undefined;
 export function readRoute(){const p=new URLSearchParams(location.hash.slice(1));if(!p.has('lab')&&!location.hash)return new URLSearchParams({lab:'home'});if(!labNames.includes(p.get('lab') as Lab))return new URLSearchParams({lab:'atomic'});return p;}
 export function writeRoute(p:URLSearchParams,push=false){const hash='#'+p.toString();if(location.hash!==hash)history[push?'pushState':'replaceState'](null,'',location.pathname+location.search+hash);rememberRoute();}
-export function rememberRoute(){const p=readRoute();visited.set(p.get('lab')!,p.toString());}
+export function rememberRoute(){
+ const p=readRoute(), lab=p.get('lab')!, route=p.toString();
+ visited.set(lab,route);
+ if(lab!=='home'&&lab!=='research'&&lab!=='history')lastScientificRoute=route;
+}
+export function previousScientificRoute(){return lastScientificRoute;}
 export function routeForLab(lab:Lab){return new URLSearchParams(visited.get(lab)??`lab=${lab}`);}
 /** Both atomic experiences share species, camera and display session parameters. */
 export function atomicExperienceRoute(live: boolean) {

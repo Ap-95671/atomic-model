@@ -1297,6 +1297,8 @@ async function start() {
 registerLazyLab("spectroscopy",async()=>(await import("./labs/spectroscopy")).mountSpectroscopy);
 registerLazyLab("experiments",async()=>(await import("./labs/experiments")).mountExperiments);
 registerLazyLab("dynamics",async()=>(await import("./labs/dynamics")).mountDynamics);
+registerLazyLab("nuclear",async()=>(await import("./labs/nuclear")).mountNuclear);
+registerLazyLab("research",async()=>(await import("./labs/research")).mountResearch);
 registerLazyLab("validation",async()=>(await import("./labs/validation")).mountValidation);
 registerLazyLab("materials",async()=>(await import("./labs/materials")).mountMaterials);
 registerLazyLab("periodic",async()=>{const module=await import("./labs/periodic");return host=>module.mountPeriodic(host,elements);});

@@ -14,6 +14,8 @@ const navigationIcons: Record<string,string> = {
  experiments:'M9 3h6 M10 3v7l-6 9q-1 2 2 2h12q3 0 2-2l-6-9V3 M7 15h10',
  computation:'M5 3h14v18H5z M8 7h8 M8 11h2m4 0h2m-8 3h2m4 0h2m-8 3h2m4 0h2',
  materials:'M12 2 3 7v10l9 5 9-5V7z M3 7l9 5 9-5 M12 12v10',
+ nuclear:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M10 12h4 M12 10v4',
+ research:'M5 4h14v16H5z M8 4v16 M11 8h5 M11 12h5 M11 16h3',
  validation:'M5 4h14v16H5z M8 12l3 3 5-6',
  history:'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18z M12 7v6l4 2',
  guide:'M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1v15',
@@ -45,7 +47,7 @@ export function registerLazyLab(lab:Lab,load:()=>Promise<Mount>){
 /** One mounted lab lifetime. Re-selecting it is a no-op, never a fresh job. */
 export function initializeNavigation(actions:{guide:()=>void;atomic?:(active:boolean,route:URLSearchParams)=>void}){
  const nav=document.createElement('nav');nav.className='lab-nav';nav.id='lab-navigation';nav.setAttribute('aria-label','Scientific laboratories');
- const items=[['home','Overview'],['atomic','Atomic Explorer'],['live','Live Atom'],['periodic','Periodic Table'],['compare','Orbital Comparison'],['molecular','Molecular Lab'],['dynamics','Quantum Dynamics'],['spectroscopy','Spectroscopy'],['experiments','Quantum Experiments'],['computation','Computational Chemistry'],['materials','Quantum Materials'],['validation','Scientific Validation'],['history','Atomic Theory'],['guide','Scientific Guide']];
+ const items=[['home','Overview'],['atomic','Atomic Explorer'],['live','Live Atom'],['periodic','Periodic Table'],['compare','Orbital Comparison'],['molecular','Molecular Lab'],['dynamics','Quantum Dynamics'],['spectroscopy','Spectroscopy'],['experiments','Quantum Experiments'],['computation','Computational Chemistry'],['materials','Quantum Materials'],['nuclear','Atomic & Nuclear'],['research','Research Workspace'],['validation','Scientific Validation'],['history','Atomic Theory'],['guide','Scientific Guide']];
  let cleanup:(()=>void)|undefined,current:string|undefined;
  const display=(route:URLSearchParams,force=false)=>{
   const lab=route.get('lab') as Lab;

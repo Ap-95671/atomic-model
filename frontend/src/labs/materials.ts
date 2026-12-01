@@ -19,11 +19,14 @@ function mountBands(host:HTMLElement){
 
 const mountCrystals = lazyMount(async()=>(await import('./crystals')).mountCrystals);
 const mountPhonons = lazyMount(async()=>(await import('./phonons')).mountPhonons);
+const mountNanomaterials = lazyMount(async()=>(await import('./nanomaterials')).mountNanomaterials);
 
 export function mountMaterials(host: HTMLElement) {
   host.innerHTML = `<nav class="experiment-nav" aria-label="Materials tools">
     <button data-materials="bands">Tight-binding bands</button><button data-materials="phonons">Chain phonons</button><button data-materials="crystals">Crystal structures</button>
+    <button data-materials="nano">Nanomaterials</button>
     </nav><div data-materials-host></div>`;
   const target = host.querySelector<HTMLElement>('[data-materials-host]')!;
-  return mountTools(host,'materials',target,key => key==='phonons' ? mountPhonons(target) : key==='crystals' ? mountCrystals(target) : mountBands(target),'bands');
+  return mountTools(host,'materials',target,key => key==='phonons' ? mountPhonons(target) : key==='crystals' ? mountCrystals(target) :
+    key==='nano' ? mountNanomaterials(target) : mountBands(target),'bands');
 }

@@ -25,9 +25,12 @@ Quantum Atom Lab is an interactive computational laboratory for atomic orbitals,
 | Quantum Experiments and Computing | Seeded Born measurements, ideal circuits up to four qubits, and browser-supported demonstrations | Local tunneling and field tools, supported Lindblad qubit evolution and H₂ VQE. Some workflows need optional chemistry dependencies |
 | Materials and Atomic Theory | Chain, square and honeycomb tight-binding models, eight historical comparisons, a classical Rutherford scattering illustration and a de Broglie ring | Models retain their documented scope |
 | New browser laboratories | Slit diffraction, stationary barriers, Bell and Stern–Gerlach experiments, a harmonic oscillator, replayable diatomic dynamics, ideal crystal cells and chain phonons | The same numerical models run in the local application |
-| Research tools and SDK | Shareable views, device-local presets and model-specific CSV, JSON, image and supported video exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
+| Atomic & Nuclear | Compare selected evaluated nuclides, follow seeded decay chains, calculate the hydrogen contact splitting, and inspect successive ionization energies | The same numerical and reference workflows run locally |
+| Research tools and SDK | Portable local notebooks, LaTeX equations, reproducible configurations, parameter sweeps, and report exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
 
 Analytical one-electron models use Coulomb wavefunctions. Numerical tools report method and grid or basis limits. Many-electron orbital shapes use screened effective charges, and recorded molecular results retain their original geometry, method and basis. Historical demonstrations illustrate the assumptions of earlier theories.
+
+See the [continued laboratories](docs/QUANTUM_LAB_4_CONTINUED_LABS.md) for mesh refinement, molecule editing and XYZ optimization, CIF import and nanomaterials.
 
 ## Live Atom Mode
 

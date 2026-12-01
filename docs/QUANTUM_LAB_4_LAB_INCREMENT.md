@@ -9,6 +9,9 @@ interactive validation centre. Scientific results come from the implemented
 equations and numerical methods. The release version remains a development
 preview.
 
+The [laboratory continuation](QUANTUM_LAB_4_CONTINUED_LABS.md) supersedes
+remaining-work entries below wherever it records a newer implementation.
+
 ## Starting audit
 
 The local checkout started at `a248e8f`. The remote review branch was
