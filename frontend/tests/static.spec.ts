@@ -33,7 +33,8 @@ test('the static renderer supports a seeded million-point cloud and restores the
  await page.locator('#display-toggle').click();
  await page.getByText('Particle styling & clipping',{exact:true}).click();
  await page.getByLabel('Cloud samples').selectOption('1000000');
- await expect(page.locator('[data-cloud-progress]')).toHaveText('1,000,000 samples ready.');
+ // Completion must occur before the production worker's 20-second fallback.
+ await expect(page.locator('[data-cloud-progress]')).toHaveText('1,000,000 samples ready.', {timeout: 20_000});
  await expect(page.locator('#viewport-caption')).toContainText('1,000,000 displayed probability samples');
  await page.getByLabel('Visible sample fraction').fill('0.05');
  await expect(page.locator('#viewport-caption')).toContainText('50,000 displayed probability samples');

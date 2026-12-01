@@ -374,6 +374,8 @@ export class AtomicDisplay {
     this.capacity = count;
     this.progress.hidden = false;
     this.progress.textContent = `Sampling ${count.toLocaleString()} points…`;
+    // Avoid redrawing an increasingly large cloud after every transfer on software GPUs.
+    const previewLimit = Math.min(count, 100_000);
     const failed = (reason: string) => {
       this.stop();
       this.caption.textContent = this.captionBase;
@@ -382,13 +384,13 @@ export class AtomicDisplay {
     try {
       const worker = new Worker(new URL('../static/orbital-cloud.worker.ts', import.meta.url), { type: 'module' });
       this.worker = worker;
-      const append = this.viewer.beginDenseCloud(count);
+      const append = this.viewer.beginDenseCloud(count, previewLimit);
       this.timer = setTimeout(() => failed('Cloud sampling exceeded 20 seconds.'), 20_000);
       worker.onerror = () => failed('The cloud worker could not run.');
       worker.onmessage = ({ data }: MessageEvent<Chunk>) => {
         if (this.worker !== worker) return;
         if ('error' in data) { failed(data.error); return; }
-        this.loaded += data.phases.length;
+        this.loaded = data.done ? count : Math.min(this.loaded + data.phases.length, previewLimit);
         append(data.positions, data.phases);
         this.updateCaption();
         if (data.done) {

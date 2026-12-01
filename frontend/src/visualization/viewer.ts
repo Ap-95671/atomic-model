@@ -710,7 +710,7 @@ export class OrbitalViewer {
     this.invalidate();
   }
 
-  beginDenseCloud(count: number) {
+  beginDenseCloud(count: number, previewLimit = count) {
     this.endDenseCloud();
     const geometry = new THREE.BufferGeometry();
     const positions = new THREE.BufferAttribute(new Float32Array(count * 3), 3).setUsage(THREE.DynamicDrawUsage);
@@ -728,7 +728,8 @@ export class OrbitalViewer {
     this.lastMotionFrame = this.smoothFrames = this.slowFrames = 0;
     this.orbitals.add(cloud);
     this.updateClipping();
-    return (xyz: Float32Array, phase: Float32Array, offset = this.denseLoaded) => {
+    let written = 0;
+    return (xyz: Float32Array, phase: Float32Array, offset = written) => {
       if (this.denseCloud !== cloud) return;
       positions.set(xyz, offset * 3);
       phases.set(phase, offset);
@@ -736,9 +737,16 @@ export class OrbitalViewer {
       phases.addUpdateRange(offset, phase.length);
       positions.needsUpdate = phases.needsUpdate = true;
       if (!this.denseLoaded) for (const layer of this.orbitals.children) layer.visible = layer === cloud;
-      this.denseLoaded = Math.max(this.denseLoaded, offset + phase.length);
-      this.updateCloudDrawRange();
-      this.invalidate();
+      written = Math.max(written, offset + phase.length);
+      const visible = written === count ? count : Math.min(written, previewLimit);
+      if (visible !== this.denseLoaded) {
+        this.denseLoaded = visible;
+        this.updateCloudDrawRange();
+        this.invalidate();
+      } else if (previewLimit === count) {
+        // Live playback can replace samples in place without changing the count.
+        this.invalidate();
+      }
     };
   }
 

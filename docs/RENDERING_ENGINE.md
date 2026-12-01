@@ -9,8 +9,9 @@ still provides reference configurations and numerical analyses.
 
 Open **Particle styling & clipping** in the single-orbital view. Explicit
 high-density presets run from 10,000 to 1,000,000 points. The automatic preset
-selects 250,000 points on fine-pointer devices with at least eight reported
-logical processors and 100,000 elsewhere. During motion it reduces the draw
+selects 100,000 points on fine-pointer devices with at least eight reported
+logical processors and 50,000 elsewhere. Pending transfers draw at most 100,000
+samples before switching to the requested full count at completion. During motion it reduces the draw
 fraction after sustained slow frames and recovers gradually on faster frames.
 Dragging also halves the current draw count. The display fraction changes a
 representative prefix of the samples, using the original buffers.
