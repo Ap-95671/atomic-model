@@ -1,0 +1,23 @@
+name: Feature request
+description: Propose an improvement to the laboratory or tooling
+labels: [enhancement]
+body:
+  - type: textarea
+    id: workflow
+    attributes:
+      label: Workflow and current limitation
+      description: Identify the lab, model or command and what you are trying to do.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Proposed outcome and acceptance criteria
+      description: Include the intended execution mode, inputs, units, and scope if known.
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: References or related issues
+      description: For new scientific methods, link sources and suggest independent checks.

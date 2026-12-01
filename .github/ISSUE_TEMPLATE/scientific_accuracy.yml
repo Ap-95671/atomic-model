@@ -1,0 +1,38 @@
+name: Scientific accuracy concern
+description: Report a scientific result that differs from a reference or an expected limit
+labels: [scientific-validation, needs-validation]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Application version or commit
+      description: Include the execution mode and the affected lab.
+    validations:
+      required: true
+  - type: textarea
+    id: model
+    attributes:
+      label: Scientific model and inputs
+      description: Include element, isotope and charge or molecular geometry as applicable. Give units, basis or grid, and seeds or tolerances when relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and observed results (with units)
+      description: Include reference tolerances or uncertainty, and export numerical values if available.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference source and assumptions
+      description: Link the table, paper, analytical limit or independent code and explain how the comparisons align.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Reproduction steps
+    validations:
+      required: true

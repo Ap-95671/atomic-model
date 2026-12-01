@@ -1,0 +1,25 @@
+name: Bug report
+description: Report unexpected application behavior
+labels: [bug]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Application version and environment
+      description: Include the build SHA, browser and OS, and whether you used Pages or local Python.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Reproduction steps
+      description: Include the lab, settings and share route if available. Remove credentials or private data.
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and observed behavior
+      description: Include relevant errors and a screenshot if useful.
+    validations:
+      required: true
