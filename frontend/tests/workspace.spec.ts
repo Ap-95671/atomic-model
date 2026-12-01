@@ -40,7 +40,7 @@ test('homepage previews real states and the atomic rail preference survives relo
   await expect(page.locator('#home-scene canvas')).toBeVisible();
   await page.locator('#demo-orbital').selectOption('3,2,-2');
   await expect(page.locator('#orbital-title')).toHaveText('3d_xy');
-  await page.getByRole('link', { name: 'Launch Laboratory' }).click();
+  await page.getByRole('link', { name: 'Open Static Orbitals' }).click();
   await expect(page.locator('#orbital-title')).toHaveText('1s');
   await page.locator('#nav-toggle').click();
   await expect(page.locator('#nav-toggle')).toHaveAttribute('aria-expanded', 'false');

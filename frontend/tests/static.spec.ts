@@ -6,7 +6,7 @@ test.beforeEach(async({page})=>{
 });
 test('modernized home, carbon occupancy and explicit exploration work without an API',async({page})=>{
  await page.goto('/#lab=home');await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#home-scene canvas')).toBeVisible();
- await page.getByRole('link',{name:'Launch Laboratory'}).click();await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('[data-family="1"]')).toBeHidden();
+ await page.getByRole('link',{name:'Open Static Orbitals'}).click();await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('[data-family="1"]')).toBeHidden();
  await page.locator('#command-search').click();await page.locator('#command-input').fill('carbon');await page.keyboard.press('Enter');await expect(page.locator('#element-name')).toHaveText('Carbon');await page.locator('[data-ground="2,1"]').click();await expect(page.locator('#orbital-shortcuts button')).toHaveCount(2);
  await page.locator('#orbital-scope').selectOption('explore');await page.locator('[data-family="3"]').click();await expect(page.locator('#orbital-title')).toContainText('4f');await expect(page.locator('#occupancy-note')).toContainText('Unoccupied');await page.reload();await expect(page.locator('#orbital-scope')).toHaveValue('explore');await expect(page.locator('#orbital-title')).toContainText('4f');
 });

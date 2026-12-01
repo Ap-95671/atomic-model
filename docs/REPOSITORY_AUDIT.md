@@ -1,6 +1,16 @@
 # Repository integration audit
 
-As audited on 1 December 2026, the default `main` tip was `85b10e3`. It carries two README updates on top of the earlier platform code. The production source branch `codex/cloudflare-pages-demo` and the public [Cloudflare provenance](https://quantum-atom-lab-ap95671.pages.dev/build-info.json) agreed at `d8d1a64c037d50012884c9cc0ca68973aed1ae37`. The starting GitHub development tip, `0fc9339`, predated four locally committed redesign and Live Atom changes. Git reported a single worktree and no additional remote branches. The working copy had a pre-existing empty implementation report and an untracked status report. Those local edits were kept out of the integration.
+## Independent completion audit on 1 December 2026
+
+- The [default branch overview](https://github.com/Ap-95671/atomic-model/blob/main/README.md) gives readers separate installation paths and screenshots for the deployed app and the Live Atom preview. The issue forms and pull request template are on the default branch. [Draft #21](https://github.com/Ap-95671/atomic-model/pull/21) prepares the deployed source for `main`, keeping the landing page and resolving the README conflict.
+- Direct public HTTPS verification returned `200` and matched all five dataset SHA-256 hashes. The deployed source remains `d8d1a64c037d50012884c9cc0ca68973aed1ae37`. All 16 production-revision Chrome workflows passed against the hosted site. The updated homepage, explicit Static Orbitals entry point and browser Live Atom are in [draft #12](https://github.com/Ap-95671/atomic-model/pull/12).
+- The public project is titled **Quantum Atom Lab**. The Issue Table lists eight roadmap issues and four pull requests. The existing Kanban and Roadmap views, milestone associations and configured fields were verified. GitHub's authenticated GraphQL endpoint returned `INSUFFICIENT_SCOPES` on Projects v2 reads. Public views supplied user-visible evidence.
+- The [production baseline snapshot](PROJECT_STATUS_REPORT.md) preserves the 29 November feature summary. The [development preview](DEVELOPMENT_PREVIEW.md) records later work and known limits.
+- GitHub serves the repository's custom social image. The authenticated release endpoint lists one unpublished prerelease draft. The public releases and tags lists are empty.
+
+## Previous integration audit
+
+As audited at the start of the previous modernization, the default `main` tip was `85b10e3`. It carries two README updates on top of the earlier platform code. The production source branch `codex/cloudflare-pages-demo` and the public [Cloudflare provenance](https://quantum-atom-lab-ap95671.pages.dev/build-info.json) agreed at `d8d1a64c037d50012884c9cc0ca68973aed1ae37`. The starting GitHub development tip, `0fc9339`, predated four locally committed redesign and Live Atom changes. Git reported a single worktree and no additional remote branches. The working copy had a pre-existing empty implementation report and an untracked status report. Those local edits were kept out of the integration.
 
 ## Pull requests
 

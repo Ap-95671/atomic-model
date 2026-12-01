@@ -11,7 +11,7 @@ test('homepage reuses the live viewport and enters a default ground-state worksp
  await page.goto('/');await expect(page.locator('#loading')).toBeHidden();
  await expect(page.locator('#home-workspace')).toBeVisible();await expect(page.locator('#home-scene canvas')).toBeVisible();
  const canvas=await page.locator('#viewport canvas').elementHandle();
- await page.getByRole('link',{name:'Launch Laboratory'}).click();await expect(page.locator('#atomic-workspace')).toBeVisible();
+ await page.getByRole('link',{name:'Open Static Orbitals'}).click();await expect(page.locator('#atomic-workspace')).toBeVisible();
  expect(await page.locator('#viewport canvas').evaluate((el,old)=>el===old,canvas)).toBe(true);
  await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('#occupied-picker button')).toHaveText('1s1');
  await expect(page.locator('[data-family="1"]')).toBeHidden();await expect(page.locator('#n option:enabled')).toHaveCount(1);

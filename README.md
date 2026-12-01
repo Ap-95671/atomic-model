@@ -30,7 +30,7 @@ Analytical one-electron models use Coulomb wavefunctions. Numerical tools report
 
 ## Live Atom Mode
 
-**Launch Live Atom** opens the complete occupied reference configuration for the selected element. Display a shell, subshell or orbital, isolate core or valence contributions, or inspect the occupancy-weighted density with clipping and volumetric rendering. Adjust sample count, colors, scale and view controls, then enter fullscreen or immersive mode for a larger canvas.
+**Launch Live Atom** opens the complete occupied reference configuration for the selected element. **Open Static Orbitals** opens the individual-orbital workspace. Display a shell, subshell or orbital, isolate core or valence contributions, or inspect the occupancy-weighted density with clipping and volumetric rendering. Adjust sample count, colors, scale and view controls, then enter fullscreen or immersive mode for a larger canvas.
 
 Live sampling refreshes repeated position draws from a probability distribution. It does not represent an electron trajectory. The Bohr view displays explicitly historical schematic orbits. Supported one-electron superpositions evolve coherently, and selected photon and weak-field demonstrations expose their units and assumptions. The many-electron density is a sum of independent normalized orbitals with Slater screening. It omits self-consistent relaxation, correlation and relativistic corrections. [Live Atom methods and controls](docs/LIVE_ATOM.md)
 
@@ -101,7 +101,7 @@ Open [the Pages preview](http://127.0.0.1:8770/). The [hosted Docker mode](docs/
 
 ## Scientific validation and limits
 
-The latest local verification passed **144 Python tests**, **13,365 browser science checks**, **173 full-local Chrome workflows**, and **30 standalone Chrome workflows** with one local-only skip. Five focused Playwright WebKit workflows passed. Use the [verification record](docs/SCIENTIFIC_VALIDATION.md) for commands and model-specific tolerances. The reference suites cover normalized one-electron densities and moments, configuration counts and selection rules, spin-aware molecular invariants, analytical wave packets and independent optical integration. The optical Bloch reference agrees with independent RK4 within `10⁻⁵` for the tested detuned trajectory. The hydrogenic Lyman α check agrees within 0.003 nm of the NIST vacuum components at the documented model resolution.
+The recorded development-preview verification passed **144 Python tests**, **13,365 browser science checks**, **173 full-local Chrome workflows**, and **30 standalone Chrome workflows** with one local-only skip. Five focused Playwright WebKit workflows passed. Use the [verification record](docs/SCIENTIFIC_VALIDATION.md) for commands and model-specific tolerances. The reference suites cover normalized one-electron densities and moments, configuration counts and selection rules, spin-aware molecular invariants, analytical wave packets and independent optical integration. The optical Bloch reference agrees with independent RK4 within `10⁻⁵` for the tested detuned trajectory. The hydrogenic Lyman α check agrees within 0.003 nm of the NIST vacuum components at the documented model resolution.
 
 The recorded Apple M4 Live Atom profile measured median generation of 100,000 samples in 82.5 ms for iron and 182.6 ms for uranium. One million samples took about 0.79 s for either element. These browser wall-time measurements describe one configuration and device. [Benchmark method, frame intervals and memory](docs/PERFORMANCE_BENCHMARKS.md)
 
