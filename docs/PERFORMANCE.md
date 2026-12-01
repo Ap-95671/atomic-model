@@ -134,3 +134,12 @@ handles transient public busy/rate responses without unbounded server queues.
 No Railway service is running: the authenticated account requires paid upgrade
 while the allowed budget is free/trial only. Container measurements and localhost
 success do not demonstrate public HTTPS reachability or deployment completion.
+
+
+## Quantum laboratory increment
+
+The [laboratory performance record](QUANTUM_LAB_4_LAB_INCREMENT.md#architecture-security-and-performance)
+compares the baseline, initial extension and final route chunk sizes.
+Tools added to the Experiments, Molecular and Materials routes load on
+selection. The isolated public ASGI run also verifies a bounded cold-start
+static burst under repeated independent browser sessions.

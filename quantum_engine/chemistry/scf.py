@@ -5,12 +5,16 @@ from typing import Callable
 import numpy as np
 from scipy.constants import physical_constants
 from .models import ChemistryRequest, DIATOMICS
+from .xyz import parse_xyz
 
 Progress = Callable[[dict], None]
 BOHR_ANGSTROM = physical_constants["Bohr radius"][0]*1e10
 
 
 def geometry(request: ChemistryRequest) -> tuple[list[int], np.ndarray, int, dict | None]:
+    if request.system == "custom":
+        elements, coordinates = parse_xyz(request.xyz)
+        return elements, np.array(coordinates)/BOHR_ANGSTROM, request.charge, None
     if request.system in DIATOMICS:
         _, zs, charge, _ = DIATOMICS[request.system]
         return list(zs), np.array([[-request.distance/2, 0., 0.], [request.distance/2, 0., 0.]]), charge, None
@@ -144,7 +148,7 @@ def solve(request: ChemistryRequest, progress: Progress = lambda _: None, coordi
               "orthonormality_error": ortho, "spin_density_idempotency_error": density_purity_error,
               "scf_history": history, "wall_seconds": time.perf_counter()-started,
               "centers_a0": mol.atom_coords(), "atomic_numbers": mol.atom_charges(), "source_geometry": source,
-              "geometry_note": "User-controlled fixed separation; not an optimized equilibrium geometry." if request.system in DIATOMICS else "Fixed source conformer; not optimized here.",
+              "geometry_note": "User-controlled fixed separation; not an optimized equilibrium geometry." if request.system in DIATOMICS else "Imported XYZ coordinates in Å." if request.system == "custom" else "Fixed source conformer; not optimized here.",
               "units": {"energy": "Hartree", "length": "a0", "density": "electrons/a0^3", "spin_squared": "hbar^2"},
               "assumptions": "Spin-aware HF/KS-DFT at fixed point nuclei. UHF/UKS can be spin contaminated and are not exact correlated solutions. Selected spin is an input state, not proof of a global ground state. Finite orbital/DFT grids require convergence checks. Orbital energies are not excitation energies. Source conformers and user-set separations are not geometry optimizations."}
     solution = {"request": request.to_dict(), "centers_a0": mol.atom_coords(), "coefficients": coeff, "spin_density_matrices": spin_dm,

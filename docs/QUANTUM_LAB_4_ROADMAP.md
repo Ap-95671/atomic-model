@@ -4,6 +4,9 @@ The current review target is [PR #12](https://github.com/Ap-95671/atomic-model/p
 Follow the [existing GitHub Project](https://github.com/users/Ap-95671/projects/4)
 and [milestones](https://github.com/Ap-95671/atomic-model/milestones) for
 prioritized work. The phases below record the original development plan.
+The [laboratory increment report](QUANTUM_LAB_4_LAB_INCREMENT.md) records
+current quantum experiments, TDSE updates, diatomic dynamics, materials
+models and remaining work.
 
 ## Integration baseline
 

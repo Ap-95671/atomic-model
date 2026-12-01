@@ -14,7 +14,11 @@ scope.onmessage = ({data}: MessageEvent<Config>) => {
       scope.postMessage({type: 'frame', frame}, [frame.real.buffer, frame.imag.buffer, frame.current.buffer]);
       step = frames.next();
     }
-    scope.postMessage({type: 'done', result: step.value});
+    const result = step.value;
+    const buffers = [result.potential.buffer];
+    if (result.eigen) for (const {state} of result.eigen.states) buffers.push(state.buffer);
+    if (result.eigen2d) for (const {state} of result.eigen2d.states) buffers.push(state.buffer);
+    scope.postMessage({type: 'done', result}, buffers);
   } catch (error) {
     scope.postMessage({type: 'error', message: (error as Error).message});
   }

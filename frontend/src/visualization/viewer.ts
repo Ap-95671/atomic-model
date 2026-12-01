@@ -816,22 +816,32 @@ export class OrbitalViewer {
     if (this.clip) this.updateClipping();
     this.invalidate();
   }
-  showStructure(data:{coordinates_angstrom:number[][];atomic_numbers:number[];bonds:{a:number;b:number;order:number}[]}) {
+  showStructure(data:{coordinates_angstrom:number[][];atomic_numbers:number[];bonds:{a:number;b:number;order:number}[];radii_angstrom?:number[]},
+                mode?:'balls'|'space'|'wire') {
     this.clear(this.orbitals); this.clear(this.nodes); this.clear(this.nucleus);
     const points=data.coordinates_angstrom.map(p=>new THREE.Vector3(...p as [number,number,number]));
     const center=points.reduce((a,p)=>a.add(p),new THREE.Vector3()).divideScalar(points.length);
-    const extent=Math.max(...points.map(p=>p.distanceTo(center)))+1;
-    points.forEach(p=>p.sub(center).multiplyScalar(4/extent));
-    const colors:Record<number,number>={1:0xe8e8e4,6:0x7c8b95,7:0x629cde,8:0xe57469};
+    const radii=data.radii_angstrom;
+    const extent=Math.max(...points.map((p,i)=>p.distanceTo(center)+(mode==='space'?(radii?.[i]??1.5):1)));
+    const scale=4/extent;
+    points.forEach(p=>p.sub(center).multiplyScalar(scale));
+    const colors:Record<number,number>={1:0xe8e8e4,6:0x7c8b95,7:0x629cde,8:0xe57469,9:0x89c88c};
     points.forEach((p,i)=>{
-      const marker=new THREE.Mesh(new THREE.SphereGeometry(data.atomic_numbers[i]===1?.17:.26,22,16),new THREE.MeshStandardMaterial({color:colors[data.atomic_numbers[i]]||0xa5a5a5}));
+      const radius=mode==='space'?(radii?.[i]??1.5)*scale:mode==='wire'?.08:data.atomic_numbers[i]===1?.17:.26;
+      const marker=new THREE.Mesh(new THREE.SphereGeometry(radius,22,16),new THREE.MeshStandardMaterial({color:colors[data.atomic_numbers[i]]||0xa5a5a5}));
       marker.position.copy(p);marker.userData.type=`atom ${i+1}`;this.nucleus.add(marker);
     });
-    for(const bond of data.bonds){
-      const a=points[bond.a],b=points[bond.b],direction=b.clone().sub(a);
-      const stick=new THREE.Mesh(new THREE.CylinderGeometry(.045,.045,direction.length(),12),new THREE.MeshStandardMaterial({color:0x7e96a8}));
-      stick.position.copy(a).add(b).multiplyScalar(.5);stick.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),direction.normalize());
-      this.orbitals.add(stick);
+    if (mode!=='space') for(const bond of data.bonds){
+      const a=points[bond.a],b=points[bond.b],direction=b.clone().sub(a), length=direction.length();
+      const axis=direction.normalize(), normal=axis.clone().cross(Math.abs(axis.y)<.9?new THREE.Vector3(0,1,0):new THREE.Vector3(1,0,0)).normalize();
+      const count=mode?bond.order:1;
+      for(let i=0;i<count;i++){
+        const radius=mode==='wire'?.018:.045;
+        const stick=new THREE.Mesh(new THREE.CylinderGeometry(radius,radius,length,12),new THREE.MeshStandardMaterial({color:0x7e96a8}));
+        stick.position.copy(a).add(b).multiplyScalar(.5).addScaledVector(normal,(i-(count-1)/2)*.115);
+        stick.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),axis);
+        this.orbitals.add(stick);
+      }
     }
     this.invalidate();
   }

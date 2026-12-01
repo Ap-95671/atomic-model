@@ -1,5 +1,31 @@
 # Changelog
 
+## Laboratory and research workspace development increment
+
+- Added independently configurable spatial-grid and time-step diagnostics,
+  excited 1D states, separable 2D stationary states, and layered wave propagation.
+- Added evaluated isotope and ionization tools, seeded serial-decay statistics,
+  and a hydrogen hyperfine benchmark.
+- Added molecule editing and supported structure file formats, local XYZ
+  geometry optimization, P1 CIF import and reciprocal displays, and ideal
+  nanomaterial structures and π models.
+- Added local notebooks with configuration hashes, expression sweeps, LaTeX
+  and portable numerical and report exports.
+- Added periodic Lennard–Jones trajectories with optional Andersen collisions,
+  benchmarked scientific machine learning, model-specific guide explanations,
+  and a WebGPU density calculation with a validated CPU path.
+
+## Quantum physics and materials development increment
+
+- Added browser labs for slit diffraction, stationary scattering, Bell–CHSH,
+  spin measurements and harmonic oscillator states.
+- Added bounded custom potential expressions, a Dirichlet ground-state and
+  spectrum comparison, and optional time-step refinement.
+- Added harmonic diatomic molecular dynamics with trajectory replay, ideal
+  crystal cells and CIF export, and monoatomic and diatomic lattice vibrations.
+- Added a Scientific Validation laboratory with reproducible numerical checks
+  and CSV/JSON exports.
+
 ## Workspace and Live Atom development preview
 
 ### Added

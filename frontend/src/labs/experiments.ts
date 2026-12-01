@@ -1,12 +1,28 @@
-import {mountTools} from '../app/route';
-import {mountQuantumComputing} from "./quantum-computing";
-import {mountOpenSystems} from "./open-systems";
+import { lazyMount } from '../app/navigation';
+import { mountTools } from '../app/route';
 import { mountFields } from './fields';
 import { mountMeasurement } from './measurement';
+import { mountOpenSystems } from './open-systems';
+import { mountQuantumComputing } from './quantum-computing';
 import { mountTunneling } from './tunneling';
-/** Experiment-local navigation preserves a single mounted scientific lifetime. */
-export function mountExperiments(host:HTMLElement){
-  host.innerHTML='<nav class="experiment-nav" aria-label="Quantum experiments"><button aria-pressed="true" data-experiment="measurement">Measurement</button><button aria-pressed="false" data-experiment="tunneling">Tunneling</button><button aria-pressed="false" data-experiment="quantum">Quantum computing</button><button aria-pressed="false" data-experiment="open">Decoherence</button><button aria-pressed="false" data-experiment="fields">Fields & Spin</button></nav><div data-experiment-host></div>';
-  const target=host.querySelector<HTMLElement>('[data-experiment-host]')!;
-  return mountTools(host,'experiment',target,key=>key==='measurement'?mountMeasurement(target):key==='tunneling'?mountTunneling(target):key==='open'?mountOpenSystems(target):key==='quantum'?mountQuantumComputing(target):mountFields(target),'measurement');
+
+const tools = [
+  ['measurement','Measurement',mountMeasurement],
+  ['diffraction','Double slit',lazyMount(async()=>(await import('./diffraction')).mountDiffraction)],
+  ['tunneling','Tunneling',mountTunneling],
+  ['stationary-tunneling','Stationary barriers',lazyMount(async()=>(await import('./stationary-tunneling')).mountStationaryTunneling)],
+  ['entanglement','Bell & CHSH',lazyMount(async()=>(await import('./spin-experiments')).mountEntanglement)],
+  ['oscillator','Harmonic oscillator',lazyMount(async()=>(await import('./quantum-oscillator')).mountOscillator)],
+  ['stern-gerlach','Stern–Gerlach',lazyMount(async()=>(await import('./spin-experiments')).mountSternGerlach)],
+  ['quantum','Quantum computing',mountQuantumComputing],
+  ['open','Decoherence',mountOpenSystems],
+  ['fields','Fields & Spin',mountFields],
+] as const;
+
+export function mountExperiments(host: HTMLElement) {
+  host.innerHTML = `<nav class="experiment-nav" aria-label="Quantum experiments">
+    ${tools.map(([key,name]) => `<button aria-pressed="false" data-experiment="${key}">${name}</button>`).join('')}
+    </nav><div data-experiment-host></div>`;
+  const target = host.querySelector<HTMLElement>('[data-experiment-host]')!;
+  return mountTools(host,'experiment',target,key => tools.find(tool => tool[0]===key)![2](target),'measurement');
 }

@@ -64,6 +64,8 @@ class JobManager:
             request = ChemistryRequest.parse({**solution["request"], **overrides}).to_dict()
         else:
             request = ChemistryRequest.parse(data.get("request", {})).to_dict()
+            if request["system"] == "custom" and operation not in ("scf", "optimize", "vibrations"):
+                raise ValueError("Custom XYZ supports SCF, optimization and vibrations")
         if operation != "tdse3d" and importlib.util.find_spec("pyscf") is None:
             raise RuntimeError("Optional PySCF unavailable. Install requirements-computation.txt; core labs remain available.")
         if not self.slots.acquire(blocking=False):

@@ -132,7 +132,7 @@ export class LabSession {
   }
   dispose=()=>{void this.jobs.cancel().catch(()=>{});this.media.removeEventListener("change",this.responsive);this.closed=true;this.controller?.abort();++this.revision;};
 }
-export const numberField=(name:string,label:string,value:number,min:number,max:number,step=1)=>`<label>${label}<input name="${name}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
+export const numberField=(name:string,label:string,value:number,min:number,max:number,step: number | 'any'=1)=>`<label>${label}<input name="${name}" type="number" value="${value}" min="${min}" max="${max}" step="${step}" required></label>`;
 export const speciesField=`<label>One-electron species<select name="species"><option value="h">Hydrogen-1</option><option value="he">Helium-4 ion He⁺</option></select></label>`;
 export const speciesParams=(params:URLSearchParams)=>{
   const he=params.get('species')==='he';params.delete('species');params.set('z',he?'2':'1');params.set('a',he?'4':'1');params.set('charge',he?'1':'0');return params;

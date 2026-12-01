@@ -17,10 +17,14 @@ const laboratories = [
  ['periodic', 'Periodic Table', 'Compare element properties and configurations.'],
  ['compare', 'Orbital Comparison', 'Compare two states on a common physical scale.'],
  ['dynamics', 'Quantum Dynamics', 'Evolve superpositions and 1D/2D wave packets. 3D propagation requires local Python.'],
- ['experiments', 'Quantum Experiments', 'Explore measurement, tunneling and fields.'],
+ ['experiments', 'Quantum Experiments', 'Explore diffraction, tunneling, Bell correlations, oscillators and spin.'],
  ['computation', 'Computational Chemistry', 'Run HF, DFT and related methods with local Python and optional PySCF.'],
  ['experiments&tool=quantum&sub=circuits', 'Quantum Computing', 'Build small ideal circuits. Molecular VQE and noisy qubit models require local Python.'],
- ['materials', 'Quantum Materials', 'Inspect bands and crystal models.'],
+ ['materials', 'Quantum Materials', 'Calculate tight-binding bands, crystal geometry and chain phonons.'],
+ ['nuclear', 'Atomic & Nuclear', 'Compare evaluated nuclides, ionization thresholds and hydrogen hyperfine splitting.'],
+ ['learning', 'AI for Science', 'Train and benchmark small scientific models in the browser.'],
+ ['research', 'Research Workspace', 'Save configurations, calculate parameter sweeps and export reports.'],
+ ['validation', 'Scientific Validation', 'Run analytical benchmarks and inspect numerical error.'],
  ['history', 'Atomic Theory', 'Compare the evidence behind eight atomic models.'],
 ];
 

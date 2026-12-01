@@ -1,7 +1,7 @@
 /** Tridiagonal Cayley step for the centered second difference and Dirichlet walls. */
-export function cayley(n: number, dx: number, dt: number) {
-  const off = -dt / (4 * dx * dx); // imaginary off-diagonal of I + i dt H/2
-  const diagonal = dt / (2 * dx * dx);
+export function cayley(n: number, dx: number, dt: number, mass = 1) {
+  const off = -dt / (4 * mass * dx * dx); // imaginary off-diagonal of I + i dt H/2
+  const diagonal = dt / (2 * mass * dx * dx);
   const cr = new Float64Array(n), ci = new Float64Array(n);
   const br = new Float64Array(n), bi = new Float64Array(n);
   return (r: Float64Array, m: Float64Array, potential: Float64Array) => {

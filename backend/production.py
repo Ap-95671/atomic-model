@@ -27,8 +27,9 @@ class PublicApp:
     def __init__(self,settings=None):
         self.settings=settings or PublicSettings.from_env();self.cache=OrderedDict();self.cache_size=0;self.busy=False;self.process=None
         self.clients=Limits(self.settings.per_ip_per_minute,40);self.global_limit=Limits(self.settings.global_per_minute,60)
-        # A cold page fetches multiple shared and route-specific Vite chunks.
-        self.static_clients=Limits(120,64);self.static_global=Limits(240,96)
+        # Several cold browser sessions behind one IP can fetch module chunks at once.
+        # Allow their initial asset bursts while keeping sustained and scientific quotas separate.
+        self.static_clients=Limits(120,96);self.static_global=Limits(240,128)
         self.dist=ROOT/'frontend/dist'
         self.catalog_body=None
         self.elements_body=(ROOT/'quantum_engine/data/elements.json').read_bytes()

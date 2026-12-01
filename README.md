@@ -24,15 +24,33 @@ Quantum Atom Lab is an interactive computational laboratory for atomic orbitals,
 | Quantum Dynamics, Spectroscopy and Optics | Bounded 1D/2D spatial propagation, selected coherent one-electron states, hydrogenic E1 transitions, optical Bloch demonstrations and line spectra | Bounded cancellable 3D spatial propagation, additional eigenstate superpositions and local numerical field tools |
 | Quantum Experiments and Computing | Seeded Born measurements, ideal circuits up to four qubits, and browser-supported demonstrations | Local tunneling and field tools, supported Lindblad qubit evolution and H₂ VQE. Some workflows need optional chemistry dependencies |
 | Materials and Atomic Theory | Chain, square and honeycomb tight-binding models, eight historical comparisons, a classical Rutherford scattering illustration and a de Broglie ring | Models retain their documented scope |
-| Research tools and SDK | Shareable views, device-local presets and model-specific CSV, JSON, image and supported video exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
+| New browser laboratories | Slit diffraction, stationary barriers, Bell and Stern–Gerlach experiments, a harmonic oscillator, replayable diatomic dynamics, ideal crystal cells and chain phonons | The same numerical models run in the local application |
+| Atomic & Nuclear | Compare selected evaluated nuclides, follow seeded decay chains, calculate the hydrogen contact splitting, and inspect successive ionization energies | The same numerical and reference workflows run locally |
+| Research tools and SDK | Portable local notebooks, LaTeX equations, reproducible configurations, parameter sweeps, and report exports | Experimental Python SDK, bounded compute jobs and source-linked benchmarking tools |
+| AI for Science | Physics-informed Poisson solver, variational neural oscillator, constrained exponential inverse fit, learned pair potential and holdout-tested QM9 polarizability | Models run locally in the browser with documented benchmark scope |
 
 Analytical one-electron models use Coulomb wavefunctions. Numerical tools report method and grid or basis limits. Many-electron orbital shapes use screened effective charges, and recorded molecular results retain their original geometry, method and basis. Historical demonstrations illustrate the assumptions of earlier theories.
+
+See the [continued laboratories](docs/QUANTUM_LAB_4_CONTINUED_LABS.md) for mesh refinement, molecule editing and XYZ optimization, CIF import and nanomaterials.
 
 ## Live Atom Mode
 
 **Launch Live Atom** opens the complete occupied reference configuration for the selected element. **Open Static Orbitals** opens the individual-orbital workspace. Display a shell, subshell or orbital, isolate core or valence contributions, or inspect the occupancy-weighted density with clipping and volumetric rendering. Adjust sample count, colors, scale and view controls, then enter fullscreen or immersive mode for a larger canvas.
 
 Live sampling refreshes repeated position draws from a probability distribution. It does not represent an electron trajectory. The Bohr view displays explicitly historical schematic orbits. Supported one-electron superpositions evolve coherently, and selected photon and weak-field demonstrations expose their units and assumptions. The many-electron density is a sum of independent normalized orbitals with Slater screening. It omits self-consistent relaxation, correlation and relativistic corrections. [Live Atom methods and controls](docs/LIVE_ATOM.md)
+
+## Try a quantitative experiment
+
+- Open **Quantum Experiments → Double slit**. Step through simulated detections,
+  then select distinguishable path markers and compare the intensity profiles.
+- Open **Quantum Dynamics → Numerical wave propagation**. Select a custom
+  potential and run the half-time-step comparison.
+- Open **Scientific Validation** to rerun and export analytical benchmark
+  comparisons with tolerance explanations.
+
+[Quantum experiment models](docs/QUANTUM_EXPERIMENTS.md) ·
+[Molecular dynamics](docs/MOLECULAR_DYNAMICS.md) ·
+[Crystal geometry and phonons](docs/MATERIALS_LAB.md)
 
 ## Architecture
 
@@ -101,7 +119,7 @@ Open [the Pages preview](http://127.0.0.1:8770/). The [hosted Docker mode](docs/
 
 ## Scientific validation and limits
 
-The recorded development-preview verification passed **144 Python tests**, **13,365 browser science checks**, **173 full-local Chrome workflows**, and **30 standalone Chrome workflows** with one local-only skip. Five focused Playwright WebKit workflows passed. Use the [verification record](docs/SCIENTIFIC_VALIDATION.md) for commands and model-specific tolerances. The reference suites cover normalized one-electron densities and moments, configuration counts and selection rules, spin-aware molecular invariants, analytical wave packets and independent optical integration. The optical Bloch reference agrees with independent RK4 within `10⁻⁵` for the tested detuned trajectory. The hydrogenic Lyman α check agrees within 0.003 nm of the NIST vacuum components at the documented model resolution.
+The earlier Live Atom preview verification passed **144 Python tests**, **13,365 browser science checks**, **173 full-local Chrome workflows**, and **30 standalone Chrome workflows** with one local-only skip. Five focused Playwright WebKit workflows passed. See the [continued laboratory verification](docs/QUANTUM_LAB_4_CONTINUED_LABS.md#regression-and-delivery-evidence) for the newer suite. Use the [verification record](docs/SCIENTIFIC_VALIDATION.md) for commands and model-specific tolerances. The reference suites cover normalized one-electron densities and moments, configuration counts and selection rules, spin-aware molecular invariants, analytical wave packets and independent optical integration. The optical Bloch reference agrees with independent RK4 within `10⁻⁵` for the tested detuned trajectory. The hydrogenic Lyman α check agrees within 0.003 nm of the NIST vacuum components at the documented model resolution.
 
 The recorded Apple M4 Live Atom profile measured median generation of 100,000 samples in 82.5 ms for iron and 182.6 ms for uranium. One million samples took about 0.79 s for either element. These browser wall-time measurements describe one configuration and device. [Benchmark method, frame intervals and memory](docs/PERFORMANCE_BENCHMARKS.md)
 

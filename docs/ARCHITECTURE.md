@@ -95,6 +95,15 @@ required. Public-demo architecture is documented separately; local safeguards
 are not presented as multi-tenant production readiness.
 
 
+## Browser numerical experiments
+
+Route controllers in `frontend/src/labs` render results from pure models in
+`frontend/src/science`. Spatial TDSE propagation and harmonic diatomic
+trajectories use separate cancellable workers. The static validation route
+invokes model functions directly on fixed analytical cases. The same
+calculations are available through the existing local and static frontends.
+The build adds no runtime service or dependency.
+
 ## Railway public-mode adapter
 
 `run.py` defaults to full local mode. `QAL_MODE=public` selects the new Uvicorn

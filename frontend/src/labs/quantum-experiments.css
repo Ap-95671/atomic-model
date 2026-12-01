@@ -1,0 +1,28 @@
+.diffraction-screen {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #101821;
+  border-radius: .35rem;
+}
+.quantum-bloch-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.quantum-bloch-grid figure { margin: 0; }
+.quantum-diagram {
+  display: block;
+  width: 100%;
+  height: auto;
+  background: #101821;
+  color: #b8c5d0;
+  border-radius: .35rem;
+}
+
+.validation-references a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.5rem;
+}
