@@ -50,8 +50,8 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
   HF/DFT GET retains its 12-second bound. `max_memory=384` MiB is a PySCF
   workspace hint, not a hard OS memory cap. Input/basis/CI limits remain essential.
 - Geometry/vibrations: closed-shell RHF/PBE/B3LYP only, 2–5 atoms, ≤50 AOs,
-  analytic-gradient local BFGS; no import, open-shell optimization, global minimum
-  or transition-state guarantee. Harmonic modes project rigid motion, use average
+  analytic-gradient local BFGS; [XYZ import](https://github.com/Ap-95671/atomic-model/issues/22), open-shell optimization, global minimum
+  and transition-state guarantees are outside the current scope. Harmonic modes project rigid motion, use average
   atomic masses and are unscaled. No isotope controls or IR/Raman intensities.
   Imaginary frequencies indicate instability, not negative-energy absorption.
 - Post-HF: restricted reference, ≤5 atoms / ≤30 AOs; finite CI/active spaces.
@@ -76,7 +76,7 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
 - Adaptive selection is a transparent measured lookup on exact benchmark
   conditions. It abstains on held-out/new molecules. No generalizable predictor,
   ML, calibrated uncertainty, unseen-molecule regret or publication claim.
-- Nuclear MD and verified reaction/transition-state pathways remain unimplemented.
+- [Classical nuclear MD](https://github.com/Ap-95671/atomic-model/issues/23) and verified reaction/transition-state pathways remain unimplemented.
   They need a validated force/time-integration/trajectory workflow and Hessian-
   supported stationary-point/path validation; no interpolated proxy is shipped.
 - Fields remain separate weak n=2 hydrogen Stark/Zeeman and Dirac experiments.
