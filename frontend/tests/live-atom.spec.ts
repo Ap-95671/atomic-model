@@ -8,8 +8,14 @@ const open = async (page: Page, z=1) => {
 
 test('Live Atom shares the homepage canvas and keeps the element when switching experiences',async({page})=>{
   await page.goto('/#lab=home');
+  await expect(page.getByRole('heading',{name:'Explore the quantum world.'})).toBeVisible();
   await expect(page.locator('#live-status')).toContainText('35,000 probability samples ready');
+  await expect(page.locator('#home-live-element')).toHaveValue('6');
+  await expect(page.getByRole('link',{name:'Scientific Documentation',exact:true})).toHaveAttribute('href',/SCIENTIFIC_METHODS\.md$/);
+  await expect(page.getByRole('navigation',{name:'Project resources'}).getByRole('link',{name:'Roadmap'})).toHaveAttribute('href',/\/Ap-95671\/projects\/4$/);
   const canvas=await page.locator('#viewport canvas').elementHandle();
+  await page.locator('#home-live-element').selectOption('10');
+  await expect(page.locator('#viewport-element')).toHaveText('Neon');
   await page.locator('#home-live-element').selectOption('6');
   await expect(page.locator('#viewport-element')).toHaveText('Carbon');
   await page.getByRole('link',{name:'Launch Live Atom',exact:true}).click();

@@ -152,7 +152,13 @@ body.immersive #atomic-workspace .viewport { background-image: none; }
 .hero-copy p { max-width: 400px; font-size: 15px; line-height: 1.65; color: var(--muted); }
 .hero-copy .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 15px; }
 .hero-copy .hero-actions > * { min-height: 40px; padding: 7px 12px; gap: 10px; border-radius: 5px; font-size: 12px; white-space: nowrap; }
-.home-guide { font-size: 12px; }
+.home-links { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 12px; }
+.home-guide { margin-top: 12px; font-size: 12px; }
+.home-links a, .home-project p a { text-decoration: underline; text-underline-offset: 3px; }
+.home-project, .home-footer { border-top: 1px solid var(--border); margin-top: 32px; padding-top: 20px; }
+.home-project h2 { margin: 0; font-size: 20px; font-weight: 650; }
+.home-project p { color: var(--muted); margin: 8px 0 12px; max-width: 64ch; }
+.home-footer { color: var(--muted); }
 .hero-visual { background: var(--scene); border: 1px solid var(--scene-line); border-radius: 8px; box-shadow: 0 12px 28px #0002; }
 .hero-visual-header, .hero-visual-footer { padding: 9px 13px; font-size: 11px; letter-spacing: 0; color: var(--scene-muted); gap: 8px; }
 .hero-visual-header span { display: inline-flex; align-items: center; gap: 6px; color: var(--scene-text); margin-right: auto; font-weight: 620; }

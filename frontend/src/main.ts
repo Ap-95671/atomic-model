@@ -1229,7 +1229,9 @@ async function navigateAtomic(active:boolean){
  }
  if(readRoute().get('lab')==='home'){
   liveAtom?.leave();
-  homeElement.value='1';homeMode.value='configuration';
+  homeElement.selectedIndex=Array.from(homeElement.options).findIndex(option=>option.defaultSelected);
+  homeMode.value='configuration';
+  $<HTMLInputElement>('home-live-rotate').checked=false;
   syncAtomicExperience(true);
   atomicDisplay?.clear();
   atomicDisplay?.restore();
