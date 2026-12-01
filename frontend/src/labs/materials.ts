@@ -1,6 +1,5 @@
 import { mountTools } from '../app/route';
-import { mountCrystals } from './crystals';
-import { mountPhonons } from './phonons';
+import { lazyMount } from '../app/navigation';
 import {LabSession,numberField,assumptions} from './session';
 import {plot} from '../components/plot';
 import {OrbitalViewer} from '../visualization/viewer';
@@ -17,6 +16,9 @@ function mountBands(host:HTMLElement){
   session.result.querySelector('[data-camera]')!.addEventListener('click',()=>viewer?.reset());session.result.querySelector('[data-json]')!.addEventListener('click',()=>download('tight-binding.json',JSON.stringify(d,null,2),'application/json'));session.result.querySelector('[data-csv]')!.addEventListener('click',()=>csv('tight-binding.csv',d.model,query.toString(),[['k_path_per_angstrom',...d.energies_ev.map((_,i)=>`band_${i+1}_eV`)],...d.path_distance_per_angstrom.map((k,i)=>[k,...d.energies_ev.map(b=>b[i])])]));session.result.querySelector('[data-png]')!.addEventListener('click',()=>void plotPng(session.result.querySelector('[data-band-plot] svg')!,'tight-binding.png').catch(e=>session.status.textContent=String(e)));
  });};session.form.onsubmit=e=>{e.preventDefault();calculate();};calculate();return()=>{viewer?.dispose();session.dispose();};
 }
+
+const mountCrystals = lazyMount(async()=>(await import('./crystals')).mountCrystals);
+const mountPhonons = lazyMount(async()=>(await import('./phonons')).mountPhonons);
 
 export function mountMaterials(host: HTMLElement) {
   host.innerHTML = `<nav class="experiment-nav" aria-label="Materials tools">

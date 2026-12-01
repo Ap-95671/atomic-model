@@ -54,7 +54,7 @@ class PublicGatewayTests(unittest.IsolatedAsyncioTestCase):
  async def test_split_assets_fit_bounded_burst_and_do_not_use_api_quota(self):
   directory=self.app.dist/'assets';directory.mkdir();(directory/'three.js').write_text('export {};')
   with patch('backend.production.time.monotonic',return_value=0):
-   for _ in range(64):
+   for _ in range(96):
     self.assertEqual((await self.request('/assets/three.js'))[0],200)
    self.assertEqual((await self.request('/assets/three.js'))[0],429)
    self.assertEqual((await self.request('/api/elements'))[0],200)

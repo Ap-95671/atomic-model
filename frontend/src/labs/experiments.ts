@@ -1,22 +1,19 @@
+import { lazyMount } from '../app/navigation';
 import { mountTools } from '../app/route';
-import { mountDiffraction } from './diffraction';
 import { mountFields } from './fields';
 import { mountMeasurement } from './measurement';
 import { mountOpenSystems } from './open-systems';
 import { mountQuantumComputing } from './quantum-computing';
-import { mountOscillator } from './quantum-oscillator';
-import { mountEntanglement, mountSternGerlach } from './spin-experiments';
-import { mountStationaryTunneling } from './stationary-tunneling';
 import { mountTunneling } from './tunneling';
 
 const tools = [
   ['measurement','Measurement',mountMeasurement],
-  ['diffraction','Double slit',mountDiffraction],
+  ['diffraction','Double slit',lazyMount(async()=>(await import('./diffraction')).mountDiffraction)],
   ['tunneling','Tunneling',mountTunneling],
-  ['stationary-tunneling','Stationary barriers',mountStationaryTunneling],
-  ['entanglement','Bell & CHSH',mountEntanglement],
-  ['oscillator','Harmonic oscillator',mountOscillator],
-  ['stern-gerlach','Stern–Gerlach',mountSternGerlach],
+  ['stationary-tunneling','Stationary barriers',lazyMount(async()=>(await import('./stationary-tunneling')).mountStationaryTunneling)],
+  ['entanglement','Bell & CHSH',lazyMount(async()=>(await import('./spin-experiments')).mountEntanglement)],
+  ['oscillator','Harmonic oscillator',lazyMount(async()=>(await import('./quantum-oscillator')).mountOscillator)],
+  ['stern-gerlach','Stern–Gerlach',lazyMount(async()=>(await import('./spin-experiments')).mountSternGerlach)],
   ['quantum','Quantum computing',mountQuantumComputing],
   ['open','Decoherence',mountOpenSystems],
   ['fields','Fields & Spin',mountFields],

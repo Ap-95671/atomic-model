@@ -1,4 +1,4 @@
-import { mountMolecularDynamics } from './molecular-dynamics';
+import { lazyMount } from '../app/navigation';
 import {runtime} from '../services/runtime';
 import {mountTools,savedParameters,readRoute} from '../app/route';
 import {mountGeometry} from "./geometry";
@@ -54,6 +54,8 @@ function mountLcao(host:HTMLElement,onSystem?:(name:string)=>void){
   };
   session.form.onsubmit=e=>{e.preventDefault();calculate();};calculate();return()=>{closed=true;viewer?.dispose();session.dispose();};
 }
+
+const mountMolecularDynamics = lazyMount(async()=>(await import('./molecular-dynamics')).mountMolecularDynamics);
 
 export function mountMolecular(host:HTMLElement){
   host.innerHTML='<nav class="experiment-nav" aria-label="Molecular tools"><button data-molecular="lcao" aria-pressed="true">Calculated orbitals</button><button data-molecular="diagrams" aria-pressed="false">MO reference diagrams</button><button data-molecular="geometry" aria-pressed="false">Geometry optimization</button><button data-molecular="vibrations" aria-pressed="false">Vibrational analysis</button><button data-molecular="structures" aria-pressed="false">3D structures</button><button data-molecular="md" aria-pressed="false">Diatomic dynamics</button></nav><div data-molecular-host></div>';

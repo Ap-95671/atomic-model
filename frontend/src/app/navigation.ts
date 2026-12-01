@@ -21,9 +21,9 @@ const navigationIcons: Record<string,string> = {
 const mounts=new Map<Lab,Mount>();
 export function registerLab(lab:Lab,mount:Mount){mounts.set(lab,mount);}
 /** Load optional tools on demand; old imports may finish after navigation. */
-export function registerLazyLab(lab:Lab,load:()=>Promise<Mount>){
+export function lazyMount(load:()=>Promise<Mount>): Mount {
  let ready:Mount|undefined,pending:Promise<Mount>|undefined;
- registerLab(lab,host=>{
+ return host=>{
   // Native imports are asynchronous even when cached. Mount already-loaded
   // tools synchronously so repeat navigation doesn't wait another frame.
   if(ready)return ready(host);
@@ -37,7 +37,10 @@ export function registerLazyLab(lab:Lab,load:()=>Promise<Mount>){
     host.querySelector<HTMLButtonElement>('[data-retry-module]')!.onclick=start;
    });
   };start();return()=>{closed=true;cleanup?.();};
- });
+ };
+}
+export function registerLazyLab(lab:Lab,load:()=>Promise<Mount>){
+ registerLab(lab,lazyMount(load));
 }
 /** One mounted lab lifetime. Re-selecting it is a no-op, never a fresh job. */
 export function initializeNavigation(actions:{guide:()=>void;atomic?:(active:boolean,route:URLSearchParams)=>void}){

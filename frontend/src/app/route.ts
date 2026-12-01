@@ -31,7 +31,19 @@ export function mountTools(host:HTMLElement,attribute:string,target:HTMLElement,
  const requested=readRoute().get(toolKey(scope)),initial=buttons.some(b=>keyOf(b)===requested)?requested!:defaultTool;
  const p=readRoute();p.set(toolKey(scope),initial);if(scope!=='qc'&&initial!=='quantum')p.delete('sub');writeRoute(p);
  let current=initial,cleanup:()=>void;
- const activate=(key:string)=>{buttons.forEach(b=>b.setAttribute('aria-pressed',String(keyOf(b)===key)));cleanup=mount(key);};activate(initial);
+ const activate=(key:string)=>{
+  for(const button of buttons){
+   const active=keyOf(button)===key;
+   button.setAttribute('aria-pressed',String(active));
+   const nav=button.closest('nav');
+   if(!active||!nav||nav.scrollWidth<=nav.clientWidth)continue;
+   const {left,right}=button.getBoundingClientRect(), bounds=nav.getBoundingClientRect();
+   if(right>bounds.right)nav.scrollLeft+=right-bounds.right;
+   else if(left<bounds.left)nav.scrollLeft+=left-bounds.left;
+  }
+  cleanup=mount(key);
+ };
+ activate(initial);
  for(const b of buttons)b.onclick=()=>{const key=keyOf(b);if(key===current)return;cleanup();current=key;selectTool(scope,key);activate(key);};
  return()=>cleanup();
 }
