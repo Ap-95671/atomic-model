@@ -11,6 +11,13 @@
 | API-blocked Playwright WebKit Live Atom workflows | 5 passed |
 | Builds and packaging | Local and static TypeScript/Vite builds, pip consistency, and core and chemistry SDK examples passed |
 
+The 1 December completion audit reproduced these counts on the candidate
+with the explicit Static Orbitals homepage entry point. A separate run of
+the production-source Chrome suite passed 16 cases on the public HTTPS site.
+The candidate’s five focused WebKit runs used Playwright’s engine on macOS.
+Native Safari and broader device testing remain tracked in
+[issue #16](https://github.com/Ap-95671/atomic-model/issues/16).
+
 The candidate checks cover every bundled reference configuration, occupation
 and radial integrals, seeded sampling, analytic hydrogen density and moments,
 stationary and coherent states, selection rules and supported fields. The

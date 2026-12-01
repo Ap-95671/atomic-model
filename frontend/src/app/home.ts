@@ -36,7 +36,7 @@ export const homeMarkup = `
    <p>An interactive computational laboratory for atomic structure, quantum dynamics and molecular systems.</p>
    <div class="hero-actions">
     <a class="primary-link" id="launch-live-atom" href="#lab=atomic&experience=live">Launch Live Atom <span aria-hidden="true">↗</span></a>
-    <a class="secondary" href="#lab=atomic">Launch Laboratory <span aria-hidden="true">↗</span></a>
+    <a class="secondary" href="#lab=atomic">Open Static Orbitals <span aria-hidden="true">↗</span></a>
     <button class="secondary" id="explore-labs">Explore Laboratories <span aria-hidden="true">↓</span></button>
    </div>
    <nav class="home-links" aria-label="Documentation and source">

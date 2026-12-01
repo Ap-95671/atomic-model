@@ -29,6 +29,10 @@ test('Live Atom shares the homepage canvas and keeps the element when switching 
   await page.getByRole('button',{name:'Live Atom',exact:true}).first().click();
   await expect(page.locator('#live-status')).toContainText('probability samples ready');
   await expect(page.locator('#viewport-element')).toHaveText('Carbon');
+  await page.goto('/#lab=home');
+  await page.getByRole('link', { name: 'Open Static Orbitals', exact: true }).click();
+  await expect(page.locator('#orbital-title')).toHaveText('1s');
+  await expect(page.locator('#atomic-experience')).toHaveAttribute('aria-pressed', 'false');
 });
 
 test('configuration isolation, ion counts, integration and export preserve science',async({page})=>{

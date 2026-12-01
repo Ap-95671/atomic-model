@@ -1,5 +1,10 @@
 # Quantum Atom Lab 4 development report
 
+This historical record covers the 3.1–3.3 increments. Later numerical propagation
+and optical work are in the [continuation report](QUANTUM_LAB_4_CONTINUATION.md).
+The [current development preview](DEVELOPMENT_PREVIEW.md) covers Live Atom, the
+redesigned workspace and the current verification matrix.
+
 ## 3.1 baseline and startup
 
 **Implemented and validated.** Verified the integration commit and PR stack in

@@ -43,7 +43,8 @@
 
 - The neutral light and dark workspace places the scientific viewport first.
   The homepage now links the methods, issue reporting, development roadmap,
-  source data and both execution modes.
+  source data and both execution modes. Separate homepage links open Live Atom
+  or the static individual-orbital workspace directly.
 
 ### Improved
 

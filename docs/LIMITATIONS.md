@@ -55,8 +55,9 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
   workspace hint, not a hard OS memory cap. Input/basis/CI limits remain essential.
 - Geometry/vibrations: closed-shell RHF/PBE/B3LYP only, 2–5 atoms, ≤50 AOs,
   analytic-gradient local BFGS and bounded XYZ import. Open-shell optimization,
-  global minima and transition-state searches remain open. Harmonic modes project rigid motion, use average
-  atomic masses and are unscaled. No isotope controls or IR/Raman intensities.
+  global minima and transition-state searches remain open. Harmonic modes
+  project rigid motion and use unscaled frequencies with average atomic masses.
+  Isotope controls and IR/Raman intensities remain open.
   Imaginary frequencies indicate instability, not negative-energy absorption.
 - Post-HF: restricted reference, ≤5 atoms / ≤30 AOs; finite CI/active spaces.
   MP2/CCSD(T) are nonvariational and can fail near degeneracy. CASCI/CASSCF use
@@ -85,7 +86,7 @@ See `QUANTUM_LAB_3_VALIDATION.md` for actual test/reference evidence.
 - Molecular dynamics covers harmonic diatomics and a periodic 27- or
   64-particle Lennard–Jones model. The latter can sample an Andersen bath.
   Reactive forces, bond formation and general force-field parameterization
-  remain outside the supported models.
+  remain outside the supported models. [Dynamics methods](MOLECULAR_DYNAMICS.md)
 - Fields remain separate weak n=2 hydrogen Stark/Zeeman and Dirac experiments.
   More general combined-field manifolds and driven 3D views are incomplete.
 - Finite meshes may miss small lobes/tight cores. Thresholds are fractions of
