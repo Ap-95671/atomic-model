@@ -110,6 +110,7 @@ export function initializePresentation() {
  const presentation = $('presentation');
  const restore = $('restore-controls');
  let returnFocus: HTMLElement | null = null;
+ let immersiveTrigger: HTMLElement | null = null;
  let fromWorkspace = false;
  const inertBackground = new Set<HTMLElement>();
  const apply = (expanded: boolean, immersive: boolean) => {
@@ -138,10 +139,12 @@ export function initializePresentation() {
   if (document.fullscreenElement === workspace) void document.exitFullscreen().catch(() => {});
   returnFocus?.focus();
   returnFocus = null;
+  immersiveTrigger = null;
  };
  const enter = (immersive: boolean, trigger: HTMLElement) => {
   fromWorkspace = document.body.classList.contains('presenting');
   if (!fromWorkspace) returnFocus = trigger;
+  if (immersive) immersiveTrigger = trigger;
   apply(true, immersive);
   if (!fromWorkspace) void workspace.requestFullscreen?.().catch(() => {});
  };
@@ -150,7 +153,8 @@ export function initializePresentation() {
  restore.onclick = () => {
   if (!fromWorkspace) { exit(); return; }
   apply(true, false);
-  presentation.focus();
+  (immersiveTrigger?.isConnected ? immersiveTrigger : presentation).focus();
+  immersiveTrigger = null;
  };
  document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) exit(); });
  window.addEventListener('hashchange', () => { if (readRoute().get('lab') !== 'atomic') exit(); });
@@ -161,6 +165,10 @@ export function initializePresentation() {
       document.body.dataset.page !== 'atomic' ||
       (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable]'))) return;
   event.preventDefault();
-  if (document.body.classList.contains('immersive')) restore.click(); else enter(true, presentation);
+  if (document.body.classList.contains('immersive')) restore.click();
+  else {
+   const focused = document.activeElement;
+   enter(true, focused instanceof HTMLElement && workspace.contains(focused) ? focused : presentation);
+  }
  });
 }

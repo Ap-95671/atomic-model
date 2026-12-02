@@ -81,6 +81,35 @@ test('seeded live samples restart and reuse their buffers; fullscreen modes reta
   await expect(page.locator('body')).not.toHaveClass(/presenting/);
 });
 
+test('immersive keyboard shortcut restores focus to the originating control', async ({ page }) => {
+  await open(page);
+  const camera = page.getByRole('button', { name: 'Reset camera' });
+  const restore = page.getByRole('button', { name: 'Restore controls' });
+
+  await camera.focus();
+  await page.keyboard.press('i');
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(camera).toBeFocused();
+});
+
+test('restoring immersive controls keeps the fullscreen keyboard context', async ({ page }) => {
+  await open(page);
+  const camera = page.getByRole('button', { name: 'Reset camera' });
+  const restore = page.getByRole('button', { name: 'Restore controls' });
+  const fullscreen = page.locator('#fullscreen');
+
+  await fullscreen.press('Enter');
+  await expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
+  await camera.press('i');
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(camera).toBeFocused();
+  await expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(fullscreen).toBeFocused();
+});
+
 test('coherent playback changes expectations and stationary states conserve density',async({page})=>{
   await open(page);
   await page.locator('#live-mode').selectOption('coherent');
