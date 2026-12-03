@@ -1,9 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const open = async (page: Page, z=1) => {
+const navigateToLiveAtom = async (page: Page, z=1) => {
   const route = new URLSearchParams({lab:'atomic',experience:'live',session:'atomic',params:JSON.stringify({z:String(z),scope:'ground'})});
   await page.goto('/#'+route);
+};
+
+const open = async (page: Page, z=1) => {
+  await navigateToLiveAtom(page, z);
   await expect(page.locator('#live-status')).toContainText('probability samples ready');
+};
+
+const openWorkspace = async (page: Page) => {
+  await navigateToLiveAtom(page);
+  await expect(page.locator('#atomic-workspace')).toHaveClass(/\blive-experience\b/);
+  await expect(page.locator('#loading')).toBeHidden();
 };
 
 test('Live Atom shares the homepage canvas and keeps the element when switching experiences',async({page})=>{
@@ -79,6 +89,74 @@ test('seeded live samples restart and reuse their buffers; fullscreen modes reta
   await expect(page.locator('#live-status')).toContainText('6,000 shown');
   await page.keyboard.press('Escape');
   await expect(page.locator('body')).not.toHaveClass(/presenting/);
+});
+
+test('immersive keyboard shortcut restores focus to the originating control', async ({ page }) => {
+  await openWorkspace(page);
+  const camera = page.getByRole('button', { name: 'Reset camera' });
+  const restore = page.getByRole('button', { name: 'Restore controls' });
+
+  await camera.focus();
+  await page.keyboard.press('i');
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(camera).toBeFocused();
+});
+
+test('restoring immersive controls keeps the fullscreen keyboard context', async ({ page }) => {
+  await openWorkspace(page);
+  const camera = page.getByRole('button', { name: 'Reset camera' });
+  const restore = page.getByRole('button', { name: 'Restore controls' });
+  const fullscreen = page.locator('#fullscreen');
+
+  await fullscreen.press('Enter');
+  await expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
+  await camera.press('i');
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(camera).toBeFocused();
+  await expect(fullscreen).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Escape');
+  await expect(fullscreen).toBeFocused();
+});
+
+test('a delayed native fullscreen exit does not close a reopened immersive view', async ({ page }) => {
+  await page.addInitScript(() => {
+    let nativeFullscreen: HTMLElement | null = null;
+    let nativeExitPending = false;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => nativeFullscreen });
+    HTMLElement.prototype.requestFullscreen = function () {
+      if (nativeExitPending) return Promise.reject(new Error('Native fullscreen exit in progress'));
+      nativeFullscreen = this;
+      this.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+      return Promise.resolve();
+    };
+    document.exitFullscreen = () => new Promise<void>(resolve => {
+      nativeExitPending = true;
+      const previousFullscreen = nativeFullscreen;
+      document.addEventListener('test-native-fullscreen-exit', () => {
+        nativeFullscreen = null;
+        nativeExitPending = false;
+        resolve();
+        previousFullscreen?.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+      }, { once: true });
+    });
+  });
+
+  await openWorkspace(page);
+  const camera = page.getByRole('button', { name: 'Reset camera' });
+  const restore = page.getByRole('button', { name: 'Restore controls' });
+  await camera.press('i');
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(camera).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(restore).toBeFocused();
+
+  await page.evaluate(() => document.dispatchEvent(new Event('test-native-fullscreen-exit')));
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(camera).toBeFocused();
 });
 
 test('coherent playback changes expectations and stationary states conserve density',async({page})=>{

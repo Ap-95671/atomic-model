@@ -1,6 +1,6 @@
 # Live Atom Mode
 
-Open [Live Atom locally](http://127.0.0.1:8765/#lab=atomic&experience=live) from the homepage preview, the laboratory rail, command search or the Atomic Explorer toolbar. The two atomic experiences share the viewport, camera and species selection. Use **Display settings** for the sample budget, rendering, clipping and camera controls. The fullscreen workspace retains the simulation controls. **I** restores the interface in immersive mode and **Escape** exits fullscreen.
+Open [Live Atom locally](http://127.0.0.1:8765/#lab=atomic&experience=live) from the homepage preview, the laboratory rail, command search or the Atomic Explorer toolbar. The two atomic experiences share the viewport, camera and species selection. Use **Display settings** for the sample budget, rendering, clipping and camera controls. The fullscreen workspace retains the simulation controls. Press **I** to toggle immersive mode. Restoring the controls returns keyboard focus to the workspace control you were using. Press **Escape** to exit fullscreen.
 
 ## Model and controls
 

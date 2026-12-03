@@ -110,7 +110,9 @@ export function initializePresentation() {
  const presentation = $('presentation');
  const restore = $('restore-controls');
  let returnFocus: HTMLElement | null = null;
+ let immersiveTrigger: HTMLElement | null = null;
  let fromWorkspace = false;
+ let nativeExitRequested = false;
  const inertBackground = new Set<HTMLElement>();
  const apply = (expanded: boolean, immersive: boolean) => {
   if (expanded) {
@@ -135,24 +137,38 @@ export function initializePresentation() {
  const exit = () => {
   if (!document.body.classList.contains('presenting')) return;
   apply(false, false);
-  if (document.fullscreenElement === workspace) void document.exitFullscreen().catch(() => {});
+  if (document.fullscreenElement === workspace && !nativeExitRequested) {
+   nativeExitRequested = true;
+   void document.exitFullscreen().catch(() => { nativeExitRequested = false; });
+  }
   returnFocus?.focus();
   returnFocus = null;
+  immersiveTrigger = null;
  };
  const enter = (immersive: boolean, trigger: HTMLElement) => {
   fromWorkspace = document.body.classList.contains('presenting');
   if (!fromWorkspace) returnFocus = trigger;
+  if (immersive) immersiveTrigger = trigger;
   apply(true, immersive);
-  if (!fromWorkspace) void workspace.requestFullscreen?.().catch(() => {});
+  if (!fromWorkspace && !nativeExitRequested) void workspace.requestFullscreen?.().catch(() => {});
  };
  fullscreen.onclick = () => document.body.classList.contains('presenting') ? exit() : enter(false, fullscreen);
  presentation.onclick = () => enter(true, presentation);
  restore.onclick = () => {
   if (!fromWorkspace) { exit(); return; }
   apply(true, false);
-  presentation.focus();
+  (immersiveTrigger?.isConnected ? immersiveTrigger : presentation).focus();
+  immersiveTrigger = null;
  };
- document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) exit(); });
+ workspace.addEventListener('fullscreenchange', event => {
+  if (event.target !== workspace || document.fullscreenElement === workspace) return;
+  if (nativeExitRequested) {
+   // This event belongs to the previous presentation, which may already have reopened.
+   nativeExitRequested = false;
+   return;
+  }
+  if (!document.fullscreenElement) exit();
+ });
  window.addEventListener('hashchange', () => { if (readRoute().get('lab') !== 'atomic') exit(); });
  window.addEventListener('keydown', event => {
   if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
@@ -161,6 +177,10 @@ export function initializePresentation() {
       document.body.dataset.page !== 'atomic' ||
       (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable]'))) return;
   event.preventDefault();
-  if (document.body.classList.contains('immersive')) restore.click(); else enter(true, presentation);
+  if (document.body.classList.contains('immersive')) restore.click();
+  else {
+   const focused = document.activeElement;
+   enter(true, focused instanceof HTMLElement && workspace.contains(focused) ? focused : presentation);
+  }
  });
 }
