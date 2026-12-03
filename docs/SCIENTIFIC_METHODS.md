@@ -18,6 +18,8 @@ sampling draws electron positions from those distributions, while coherent state
 use complex amplitudes within the supported one-electron basis. The
 [Live Atom model notes](LIVE_ATOM.md) describe normalization, photon and
 external-field limits, and units.
+The [radial-density benchmark](ATOMIC_DENSITY_BENCHMARK.md) measures the
+model's differences from analytic hydrogen and Hartree–Fock references.
 
 ## Driven optical Bloch model
 

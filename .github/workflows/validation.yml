@@ -54,6 +54,11 @@ jobs:
           .venv/bin/python -m pip check
           .venv/bin/python examples/sdk_chemistry.py
       - run: npm --prefix frontend ci
+      - name: Reproduce independent Live Atom radial-density benchmarks
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: .venv/bin/python scripts/benchmark_atomic_density.py
       - name: Shared frontend lifecycle regressions
         run: node scripts/test_frontend_lifecycle.mjs
       - run: npm --prefix frontend run build
