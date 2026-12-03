@@ -5,6 +5,9 @@ import { Playback } from '../components/playback';
 import { plot } from '../components/plot';
 import { csv, plotPng } from '../services/export';
 import { esc } from '../components/dom';
+import { mountSpatialDynamics } from './spatial-dynamics';
+import { mountSpatial3D } from './spatial-3d';
+import { runtime } from '../services/runtime';
 interface Superposition {
   model:string;assumptions:string;states:number[];coefficients:{real:number;imag:number}[];
   energies_hartree:number[];x_a0:number[];basis:number[][];length_a0:number;x_ab_a0:number;
@@ -48,7 +51,7 @@ function mountTwoState(host:HTMLElement){
 }
 
 export function mountDynamics(host:HTMLElement){
- host.innerHTML='<nav class="experiment-nav" aria-label="Dynamics tools"><button data-dynamics="two" aria-pressed="true">Two-state well</button><button data-dynamics="general" aria-pressed="false">General superpositions</button><button data-dynamics="atomic" aria-pressed="false">3D atomic evolution</button></nav><div data-dynamics-host></div>';
+ host.innerHTML=`<nav class="experiment-nav" aria-label="Dynamics tools"><button data-dynamics="two" aria-pressed="true">Two-state well</button><button data-dynamics="general" aria-pressed="false">General superpositions</button><button data-dynamics="atomic" aria-pressed="false">3D atomic evolution</button><button data-dynamics="spatial" aria-pressed="false">Numerical wave propagation</button>${runtime.advanced_computation?'<button data-dynamics="spatial3d" aria-pressed="false">3D numerical propagation</button>':''}</nav><div data-dynamics-host></div>`;
  const target=host.querySelector<HTMLElement>('[data-dynamics-host]')!;
- return mountTools(host,'dynamics',target,key=>key==='two'?mountTwoState(target):mountCoreDynamics(target,key==='atomic'),'two');
+ return mountTools(host,'dynamics',target,key=>key==='spatial'?mountSpatialDynamics(target):key==='spatial3d'?mountSpatial3D(target):key==='two'?mountTwoState(target):mountCoreDynamics(target,key==='atomic'),'two');
 }

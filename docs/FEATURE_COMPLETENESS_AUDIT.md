@@ -1,5 +1,21 @@
 # Feature completeness audit — Quantum Atom Lab 3.0
 
+## Current development preview
+
+The integrated candidate includes Live Atom, the redesigned workspace, the
+bounded spatial solver and the current rendering pipeline. See
+[the preview scope](DEVELOPMENT_PREVIEW.md), [scientific limits](LIMITATIONS.md)
+and [the issue backlog](https://github.com/Ap-95671/atomic-model/issues).
+The baseline audit below records historical test and feature status.
+
+The [3.4 continuation report](QUANTUM_LAB_4_CONTINUATION.md) tracks browser 1D/2D
+and local 3D numerical propagation, bounded density volumes and the driven
+optical Bloch model. The earlier audit below records its original checkpoints.
+
+For the production baseline and subsequent development milestones, see the
+[4.0 roadmap](QUANTUM_LAB_4_ROADMAP.md) and
+[implementation status and remaining work](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 Audited starting point: `e240162`, fetched `feature/quantum-lab-2`; main remains
 `ff99a54`. PR #2 is open/unmerged. Clean starting tree. Follow-up branch:
 `codex/quantum-lab-3-foundations`, stacked on PR #2. No merge/rewrite authorized.

@@ -13,9 +13,12 @@ for (const width of [320, 390, 768, 1024, 1440, 1920]) {
 test('orbital families, nodes, complex phase and rendering controls', async ({page}) => {
   await page.locator('[data-family="1"]').click();
   await expect(page.locator('#orbital-title')).toHaveText('2p_z');
+  await page.locator('#display-toggle').click();
+  await page.locator('.scene-settings > summary').click();
   await page.locator('#nodes').check();
   await page.locator('#surface').click();
   await expect(page.locator('#viewport-caption')).toContainText('49³');
+  await page.locator('.export-settings > summary').click();
   await page.locator('#quality').selectOption('balanced');
   await expect(page.locator('#viewport-caption')).toContainText('73³');
   await page.locator('[data-family="3"]').click();
@@ -41,6 +44,7 @@ test('periodic search, ions and modal focus return', async ({page}) => {
   await expect(page.locator('#help')).toBeFocused();
 });
 test('analysis tabs implement arrow-key navigation', async ({page}) => {
+  await page.locator('#analysis-drawer > summary').click();
   await page.getByRole('tab', {name:'Electron configuration'}).focus();
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('tab',{name:'Radial probability'})).toBeFocused();

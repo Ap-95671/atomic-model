@@ -1,3 +1,4 @@
+import { lazyMount } from '../app/navigation';
 import {runtime} from '../services/runtime';
 import {mountTools,savedParameters,readRoute} from '../app/route';
 import {mountGeometry} from "./geometry";
@@ -54,14 +55,18 @@ function mountLcao(host:HTMLElement,onSystem?:(name:string)=>void){
   session.form.onsubmit=e=>{e.preventDefault();calculate();};calculate();return()=>{closed=true;viewer?.dispose();session.dispose();};
 }
 
+const mountMoleculeBuilder=lazyMount(async()=>(await import('./molecule-builder')).mountMoleculeBuilder);
+const mountPeriodicMd=lazyMount(async()=>(await import('./periodic-md')).mountPeriodicMd);
+const mountMolecularDynamics = lazyMount(async()=>(await import('./molecular-dynamics')).mountMolecularDynamics);
+
 export function mountMolecular(host:HTMLElement){
-  host.innerHTML='<nav class="experiment-nav" aria-label="Molecular tools"><button data-molecular="lcao" aria-pressed="true">Calculated orbitals</button><button data-molecular="diagrams" aria-pressed="false">MO reference diagrams</button><button data-molecular="geometry" aria-pressed="false">Geometry optimization</button><button data-molecular="vibrations" aria-pressed="false">Vibrational analysis</button><button data-molecular="structures" aria-pressed="false">3D structures</button></nav><div data-molecular-host></div>';
+  host.innerHTML='<nav class="experiment-nav" aria-label="Molecular tools"><button data-molecular="lcao" aria-pressed="true">Calculated orbitals</button><button data-molecular="diagrams" aria-pressed="false">MO reference diagrams</button><button data-molecular="geometry" aria-pressed="false">Geometry optimization</button><button data-molecular="vibrations" aria-pressed="false">Vibrational analysis</button><button data-molecular="structures" aria-pressed="false">3D structures</button><button data-molecular="md" aria-pressed="false">Diatomic dynamics</button><button data-molecular="builder">Molecule builder</button><button data-molecular="md-box">Periodic dynamics</button></nav><div data-molecular-host></div>';
   const target=host.querySelector<HTMLElement>('[data-molecular-host]')!;
   let replaceView:()=>void;
   const switchSystem=(name:string)=>{replaceView();replaceView=mountComputedMolecules(target,name);};
   return mountTools(host,'molecular',target,key=>{
     const previous=runtime.static_demo?(readRoute().get('session')==='molecular'?undefined:savedParameters('recorded-molecules')):savedParameters('computed-molecules');
-    replaceView=key==='lcao'&&previous?.system&&previous.system!=='h2plus'?mountComputedMolecules(target,previous.system):key==='lcao'?mountLcao(target,switchSystem):key==='diagrams'?mountDiagrams(target):key==='geometry'?mountGeometry(target):key==='vibrations'?mountGeometry(target,true):mountStructures(target);
+    replaceView=key==='lcao'&&previous?.system&&previous.system!=='h2plus'?mountComputedMolecules(target,previous.system):key==='lcao'?mountLcao(target,switchSystem):key==='diagrams'?mountDiagrams(target):key==='geometry'?mountGeometry(target):key==='vibrations'?mountGeometry(target,true):key==='md'?mountMolecularDynamics(target):key==='md-box'?mountPeriodicMd(target):key==='builder'?mountMoleculeBuilder(target):mountStructures(target);
     return()=>replaceView();
   },'lcao');
 }

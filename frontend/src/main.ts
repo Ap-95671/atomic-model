@@ -3,16 +3,20 @@ import {preparedSpecies,validateConfiguration,type SpinOrbital} from "./science/
 import {homeMarkup} from "./app/home";
 import {initializeWorkspaceTools,initializePresentation} from "./app/workspace-tools";
 import {occupiedStates,occupancyAt,groundSelection,type OrbitalScope} from "./science/occupancy";
-import {readRoute,savedParameters,rememberParameters} from './app/route';
+import {readRoute,writeRoute,savedParameters,rememberParameters,atomicExperienceRoute} from './app/route';
 import {initializeRuntime,runtime} from "./services/runtime";
 import "./styles.css";
 import "./modern.css";
+import "./workspace.css";
+import "./live-atom.css";
+import type { LiveAtom } from "./labs/live-atom";
 import { $, esc } from "./components/dom";
 import { graph } from "./components/graph";
 import { modal, closeModal, initializeDialog } from "./components/dialog";
 import { api } from "./services/api";
 import { registerLazyLab, initializeNavigation } from "./app/navigation";
-import { OrbitalViewer,disposeIdleRenderers } from "./visualization/viewer";
+import type { OrbitalViewer } from "./visualization/viewer";
+import { AtomicDisplay, atomicDisplayMarkup, atomicCameraMarkup, atomicVisibilityMarkup } from "./visualization/atomic-display";
 import type { ElementData, Species, OrbitalData } from "./types";
 
 const names: Record<number, Record<number, string>> = {
@@ -56,12 +60,21 @@ let points = 5000,
 let activeZ = 1,
   activeA = 1,
   charge = 0;
-let viewer: OrbitalViewer;
+let viewer: OrbitalViewer | undefined;
+let atomicDisplay: AtomicDisplay | undefined;
+let liveAtom: LiveAtom | undefined;
+let liveModule: Promise<typeof import('./labs/live-atom')> | undefined;
+const liveActive=()=>document.body.dataset.page==='atomic'
+  ? readRoute().get('experience')==='live'
+  : document.body.dataset.page==='home' && $<HTMLSelectElement>('home-live-mode').value!=='orbital';
+let atomicNavigation = 0;
 let requestId = 0,
   speciesId = 0;
 let controller: AbortController | null = null;
 let speciesController:AbortController|undefined;
 let atomicReady=false;
+let framingKey = '';
+const orbitalFrameKey = () => [activeZ,n,l,m,basis].join(',');
 let activeTab = "occupancy";
 let overlayMode = "single";
 let overlayChoices = new Set<string>();
@@ -73,20 +86,24 @@ let renderedAtomicLabel = "No successful calculation yet";
 
 const atomIcon = `<svg width="27" height="27" viewBox="0 0 32 32" fill="none" aria-hidden="true"><circle cx="16" cy="16" r="2.2" fill="currentColor"/><ellipse cx="16" cy="16" rx="14" ry="5.5" stroke="currentColor"/><ellipse cx="16" cy="16" rx="14" ry="5.5" stroke="currentColor" transform="rotate(60 16 16)"/><ellipse cx="16" cy="16" rx="14" ry="5.5" stroke="currentColor" transform="rotate(120 16 16)"/></svg>`;
 $("app").innerHTML = `
-<header class="topbar"><a class="brand" href="#lab=home" aria-label="Quantum Atom Lab overview">${atomIcon}<div>QUANTUM <b>ATOM LAB</b><small>AN INTERACTIVE STUDY OF MATTER</small></div></a><nav class="main-nav" aria-label="Application mode"><button class="nav-item" id="classical" aria-label="Classical comparison" title="Classical comparison"><span class="classical-label">Compare models</span> <span>↗</span></button></nav><div class="local-status"><i></i> LOCAL COMPUTATION</div><button class="search-trigger" id="command-search" aria-label="Search elements and laboratories">⌕ <span>Search anything</span><kbd>⌘ K</kbd></button><button class="icon-button" id="theme-toggle" aria-label="Switch theme">◐</button><button class="icon-button" id="help" title="Scientific guide and controls" aria-label="Scientific guide and controls">?</button></header>
+<header class="topbar"><button class="icon-button" id="nav-toggle" aria-label="Collapse laboratory navigation" aria-controls="lab-navigation" title="Toggle laboratory navigation">▤</button><a class="brand" href="#lab=home" aria-label="Quantum Atom Lab overview">${atomIcon}<div>Quantum Atom Lab</div></a><nav class="main-nav" aria-label="Application mode"><button class="nav-item" id="classical" aria-label="Classical comparison" title="Classical comparison"><span class="classical-label">Compare models</span> <span>↗</span></button></nav><div class="local-status"><i></i> LOCAL COMPUTATION</div><button class="search-trigger" id="command-search" aria-label="Search elements and laboratories">⌕ <span>Search workspace</span><kbd>⌘ K</kbd></button><button class="icon-button" id="theme-toggle" aria-label="Switch theme">◐</button><button class="icon-button" id="help" title="Scientific guide and controls" aria-label="Scientific guide and controls">?</button></header>
 ${homeMarkup}
-<div class="workspace-utilities"><span class="eyebrow">THE SCIENTIFIC WORKSPACE</span><div><button id="experiment-presets">Saved experiments</button><button id="share-experiment">Share ↗</button></div></div>
+<div class="workspace-utilities"><span class="eyebrow"><span id="workspace-name">Atomic Explorer</span></span><div id="saved-tools"><button id="experiment-presets">Saved experiments</button><button id="share-experiment">Share ↗</button></div></div>
 <a class="skip-link" href="#viewport">Skip to visualization</a>
 <main class="workspace" id="atomic-workspace" aria-label="Atomic Explorer">
-<aside class="left-panel panel">
-<div class="section-heading"><span>01 / ATOMIC SPECIES</span><button class="text-button" id="open-table">Periodic table ↗</button></div>
-<button id="element-select" class="element-card" aria-label="Choose element"><div class="element-tile"><small id="atomic-z">1</small><strong id="symbol">H</strong><span id="atomic-a">1.008</span></div><div><h1 id="element-name">Hydrogen</h1><p id="category">Nonmetal</p><span class="subtle">Change element <span class="arrow">⌄</span></span></div></button>
+<div class="atomic-workbar" aria-label="Atomic Explorer workspace controls">
+<h1>Atomic Explorer</h1><div id="atomic-utilities" class="atomic-utilities"></div>
+<div><button type="button" data-panel="atomic-parameters">Orbital controls</button><button type="button" data-panel="atomic-inspector">Inspector</button></div>
+</div>
+<aside class="left-panel panel" id="atomic-parameters">
+<div class="section-heading"><span>Atomic species</span><button class="text-button" id="open-table">Periodic table ↗</button></div>
+<button id="element-select" class="element-card" aria-label="Choose element"><div class="element-tile"><small id="atomic-z">1</small><strong id="symbol">H</strong><span id="atomic-a">1.008</span></div><div><h2 id="element-name">Hydrogen</h2><p id="category">Nonmetal</p><span class="subtle">Change element <span class="arrow">⌄</span></span></div></button>
 <div class="two-fields"><label>Isotope<select id="isotope" aria-label="Select isotope"></select></label><label>Ion charge<input id="charge" type="number" value="0" min="-5" max="1" step="1"></label></div>
 <details class="custom-mass"><summary>Custom mass number</summary><label>Composition only; stability unverified<input id="custom-a" type="number" min="1" max="350" value="1"></label><button id="apply-a" class="secondary">Apply mass number</button></details>
 <div class="particle-counts"><button id="proton-info"><i class="particle proton"></i><strong id="p-count">1</strong><span>Proton</span></button><button id="neutron-info"><i class="particle neutron"></i><strong id="neutron-count">0</strong><span>Neutrons</span></button><button id="electron-info"><i class="particle electron"></i><strong id="e-count">1</strong><span>Electron</span></button></div>
 <p class="isotope-note" id="isotope-note"></p>
 <div class="divider"></div>
-<div class="section-heading"><span>02 / ORBITAL STATE</span><button class="text-button" id="gallery">Gallery ↗</button></div>
+<div class="orbital-only"><div class="section-heading"><span>Orbital state</span><button class="text-button" id="gallery">Gallery ↗</button></div>
 <label class="field">Orbital mode<select id="orbital-scope"><option value="ground">Ground state · occupied orbitals</option><option value="explore">Explore allowed orbital states</option><option value="prepared" disabled>Prepared / excited configuration</option></select></label>
 <button class="secondary prepare-trigger" id="prepare-configuration">Prepare an excited configuration</button>
 <div id="occupied-picker" class="occupied-picker" aria-label="Occupied ground-state subshells"></div>
@@ -97,31 +114,62 @@ ${homeMarkup}
 <div class="orbital-picker" id="orbital-shortcuts"></div>
 <div class="state-note"><span class="tiny-icon">↗</span><p id="occupancy-note" role="status">Only reference ground-state occupied orbitals are shown. Explore mode opens other allowed states.</p></div>
 <div class="divider"></div>
-<div class="section-heading"><span>03 / DISPLAY</span><span class="subtle">3D</span></div>
+<div class="section-heading"><span>Orbital composition</span><span class="subtle">3D</span></div>
 <label class="field">Composition<select id="overlay"><option value="single">One orbital</option><option value="subshell">All orbitals in this subshell</option><option value="occupied">Selected occupied orbitals</option></select></label>
-<div id="overlay-list" class="overlay-list" hidden></div>
-<div class="toggle-row"><label for="axes">Coordinate axes</label><input id="axes" type="checkbox" checked></div>
-<div class="toggle-row"><label for="nucleus">Nucleus <small>schematic</small></label><input id="nucleus" type="checkbox" checked></div>
-<div class="toggle-row"><label for="nodes">Nodal surfaces</label><input id="nodes" type="checkbox"></div>
-<div class="toggle-row"><label for="rotate">Auto-rotate</label><input id="rotate" type="checkbox"></div>
-<div class="scale-note">NUCLEUS ENLARGED · NOT TO SCALE</div>
+<div id="overlay-list" class="overlay-list" hidden></div></div>
+<div id="live-config" class="live-only"></div>
 </aside>
 <section class="center-panel">
-<div class="viewport" id="viewport"><div class="viewport-heading"><div><div class="eyebrow">WAVEFUNCTION EXPLORER</div><h2><span id="orbital-title">1s</span> <span class="title-divider">/</span> <span id="viewport-element">Hydrogen</span></h2><p id="state-subtitle">n = 1 · l = 0 · real basis</p></div><span class="model-badge" id="model-badge">ONE-ELECTRON MODEL</span></div>
-<div class="view-toolbar"><div class="segmented" role="group" aria-label="Rendering mode"><button id="cloud" class="selected">⋮ Electron cloud</button><button id="surface">◇ Isosurface</button></div><div class="segmented" role="group" aria-label="Color view"><button id="phase" class="selected">Phase</button><button id="density">Density</button></div></div>
-<div class="view-actions"><button class="icon-button" id="presentation" aria-label="Enter presentation mode" aria-pressed="false" title="Presentation mode · Escape to exit">⛶</button><button class="icon-button" id="reset" title="Reset camera (R)" aria-label="Reset camera">⟲</button><button class="icon-button" id="export" title="Save viewport image" aria-label="Save viewport image">↓</button></div>
-<div id="atomic-result-status" class="atomic-result-status" role="status" hidden></div><button class="secondary retry-orbital" id="retry-orbital" hidden>Retry current calculation</button><div id="loading" class="loading" role="status"><span class="spinner"></span><span>Computing wavefunction…</span></div>
-<div class="viewport-bottom"><div class="legend" id="legend"><span><i class="positive"></i>+ψ</span><span><i class="negative"></i>−ψ</span><small>Wavefunction sign</small></div><div class="scale-readout" id="scale-readout"></div></div>
-<div class="mouse-help">DRAG TO ROTATE <span>·</span> SCROLL TO ZOOM <span>·</span> RIGHT-DRAG TO PAN</div>
-<div class="viewport-caption" id="viewport-caption">Points are possible position measurements, not electrons following paths.</div>
+<div class="atomic-stage">
+<div id="atomic-scene" class="atomic-scene" data-atomic-mode="cloud">
+<div class="viewport-heading"><div id="orbital-heading-copy"><h2><span id="orbital-title">1s</span> <span class="title-divider">/</span> <span id="viewport-element">Hydrogen</span></h2><p id="state-subtitle">n = 1 · l = 0 · real basis</p></div><span class="model-badge" id="model-badge">ONE-ELECTRON MODEL</span></div>
+
+<div class="view-toolbar">
+<div class="live-mode-row"><button class="workspace-experience" id="atomic-experience" type="button">Live Atom</button><label class="live-only">Simulation<select id="live-mode" aria-label="Live Atom simulation"></select></label></div>
+<div class="segmented orbital-only-inline" role="group" aria-label="Rendering mode"><button id="cloud" class="selected">Electron cloud</button><button id="volume-mode" disabled>Volume</button><button id="surface">Isosurface</button></div>
+<div class="segmented orbital-only-inline" role="group" aria-label="Color view"><button id="phase" class="selected">Phase</button><button id="density">Density</button></div>
+<div class="view-actions"><button id="display-toggle" type="button" aria-controls="atomic-render-settings" aria-expanded="false">Display settings</button><button id="clip-settings" type="button" aria-label="Open clipping controls" title="Clipping controls">Clip</button><button class="icon-button" id="reset" title="Fit orbital (R)" aria-label="Reset camera">⟲</button><button class="icon-button" id="export" title="Export viewport as PNG" aria-label="Save viewport image">↓</button><button class="icon-button" id="fullscreen" title="Fullscreen workspace" aria-label="Enter fullscreen workspace" aria-pressed="false">⛶</button><button class="icon-button" id="presentation" aria-label="Enter presentation mode" aria-pressed="false" title="Immersive presentation (I)">▣</button></div>
 </div>
-<div class="visual-controls"><label>PNG<select id="export-scale" aria-label="PNG export resolution"><option value="1">1×</option><option value="2">2×</option></select></label><label>CAMERA<select id="camera-preset"><option value="default">Perspective</option><option value="x">Along x</option><option value="y">Along y</option><option value="z">Along z</option></select></label><label>QUALITY<select id="quality"><option value="preview">Preview</option><option value="balanced" selected>Balanced</option><option value="high">High detail</option></select></label><label class="slider-label">OPACITY <input id="opacity" type="range" min="0.1" max="1" step="0.05" value="0.6"><output id="opacity-value">60%</output></label><label class="slider-label" id="point-control">POINTS <input id="points" type="range" min="1000" max="60000" step="1000" value="18000"><output id="points-value">18k</output></label><label class="slider-label" id="threshold-control" hidden>AMPLITUDE LEVEL <input id="threshold" type="range" min="0.005" max="0.4" step="0.005" value="0.06"><output id="threshold-value">6%</output></label></div>
-<section class="analysis-panel"><div class="analysis-tabs" role="tablist" aria-label="Scientific analysis"><button data-tab="occupancy" class="active" role="tab" aria-selected="true">Electron configuration</button><button data-tab="radial" role="tab" aria-selected="false">Radial probability</button><button data-tab="energy" role="tab" aria-selected="false">Energy levels</button><button data-tab="angular" role="tab" aria-selected="false">Angular probability</button></div><div id="analysis-content" class="analysis-content" role="tabpanel"></div></section>
+<div class="viewport" id="viewport">
+<div id="atomic-result-status" class="atomic-result-status" role="status" hidden></div><button class="secondary retry-orbital" id="retry-orbital" hidden>Retry current calculation</button><div id="loading" class="loading" role="status"><span class="spinner"></span><span>Computing wavefunction…</span></div>
+
+<button class="icon-button" id="restore-controls" type="button" aria-label="Restore controls" title="Restore controls (I)" hidden>⊞</button>
+</div>
+<div class="scene-readouts">
+<div class="viewport-bottom"><div class="legend" id="legend"><span><i class="positive"></i>+ψ</span><span><i class="negative"></i>−ψ</span><small>Wavefunction sign</small></div><div class="scale-readout" id="scale-readout"></div></div>
+<div class="viewport-caption" id="viewport-caption">Each point represents a possible position measurement.</div>
+<div class="mouse-help" hidden>Drag to rotate · Pinch or scroll to zoom · Shift-drag to pan</div>
+</div>
+<div id="live-status" class="live-status" hidden></div>
+<div id="live-timeline" class="live-timeline" hidden></div>
+</div>
+<aside class="panel render-settings" id="atomic-render-settings" aria-label="Display settings" hidden>
+<div class="section-heading"><strong>Display settings</strong><button class="icon-button" id="close-render-settings" aria-label="Close display settings">×</button></div>
+<div id="live-display" class="live-only"></div>
+${atomicDisplayMarkup}
+${atomicCameraMarkup}
+<details class="settings-group scene-settings"><summary>Scene visibility</summary>
+<div class="toggle-row"><label for="axes">Coordinate axes</label><input id="axes" type="checkbox"></div>
+<div class="toggle-row"><label for="nucleus">Nucleus <small>schematic</small></label><input id="nucleus" type="checkbox"></div>
+<div class="toggle-row"><label for="nodes">Nodal surfaces</label><input id="nodes" type="checkbox"></div>
+<div class="toggle-row"><label for="rotate">Auto-rotate</label><input id="rotate" type="checkbox"></div>
+
+${atomicVisibilityMarkup}
+</details>
+<details class="settings-group export-settings"><summary>Sampling, surface &amp; export</summary>
+<div class="visual-controls settings-group"><label>PNG resolution<select id="export-scale" aria-label="PNG export resolution"><option value="1">1×</option><option value="2">2×</option></select></label><label>Numerical quality<select id="quality"><option value="preview">Preview</option><option value="balanced" selected>Balanced</option><option value="high">High detail</option></select></label><label class="slider-label" id="point-control">Standard samples <input id="points" type="range" min="1000" max="60000" step="1000" value="18000"><output id="points-value">18k</output></label><label class="slider-label" id="threshold-control" hidden>Surface amplitude threshold <input id="threshold" type="range" min="0.005" max="0.4" step="0.005" value="0.06"><output id="threshold-value">6%</output></label></div>
+
+</details>
+</aside>
+</div>
+<figure id="atomic-slice" class="atomic-slice" hidden><canvas width="129" height="129" role="img" aria-label="Orbital probability density in the selected clipping plane"></canvas><figcaption></figcaption></figure>
+<details class="analysis-panel" id="analysis-drawer"><summary>Scientific analysis</summary><div class="analysis-tabs" role="tablist" aria-label="Scientific analysis"><button data-tab="occupancy" class="active" role="tab" aria-selected="true">Electron configuration</button><button data-tab="radial" role="tab" aria-selected="false">Radial probability</button><button data-tab="energy" role="tab" aria-selected="false">Energy levels</button><button data-tab="angular" role="tab" aria-selected="false">Angular probability</button></div><div id="analysis-content" class="analysis-content" role="tabpanel"></div></details>
+<details class="analysis-panel" id="live-analysis" hidden><summary>Complete atom analysis</summary><div class="analysis-content" data-live-analysis-content></div></details>
 </section>
-<aside class="right-panel panel"><div class="section-heading"><span>STATE INSPECTOR</span><i class="status-dot"></i></div><div class="orbital-name"><span id="inspector-title">1s</span><small id="orbital-family">s ORBITAL</small></div><div class="quantum-grid"><div><span>Principal</span><strong id="qn-n">n = 1</strong></div><div><span>Angular</span><strong id="qn-l">l = 0</strong></div><div><span id="qn-m-label">Basis index</span><strong id="qn-m">m = 0</strong></div><div><span>Spin</span><strong id="qn-spin">mₛ = +½</strong></div></div><p class="basis-note" id="basis-note"></p><div class="divider"></div><div class="section-heading"><span>THE WAVEFUNCTION</span></div><div class="equation">ψₙₗₘ = Rₙₗ(r) Yₗᵐ(θ,φ)</div><p class="body-copy" id="shape-explanation"></p><p class="body-copy">The wavefunction has phase. Its squared magnitude, <b>|ψ|²</b>, is a nonnegative probability density.</p><div class="node-grid"><div><strong id="radial-nodes">0</strong><span>Radial nodes</span></div><div><strong id="angular-nodes">0</strong><span id="angular-node-caption">Angular nodes</span></div><div><strong id="total-nodes">0</strong><span>Total nodes</span></div></div><p class="node-formula">n − l − 1 <span>+</span> l <span>=</span> n − 1</p><div class="divider"></div><div class="section-heading"><span>MODEL & UNITS</span></div><div class="energy-readout"><span id="energy-value">−13.5983 <small>eV</small></span><small id="energy-label">NONRELATIVISTIC STATE ENERGY</small></div><label class="field" id="zeff-field" hidden>Demonstration Z_eff<input id="zeff" type="number" min="0.1" max="118" step="0.1" value="1"></label><div class="model-note" id="model-note"></div><div class="unit-key"><span>1 a₀</span><span>0.0529177 nm</span></div><div class="normalization"><i></i><span id="normalization">∫ |ψ|² dV = 1.000000</span></div><button class="guide-button" id="science-guide">Read the scientific guide ↗</button></aside>
+<aside class="right-panel panel" id="atomic-inspector" hidden><div id="live-inspector" class="live-only"></div><div class="orbital-only"><div class="section-heading"><span>STATE INSPECTOR</span><i class="status-dot"></i></div><div class="orbital-name"><span id="inspector-title">1s</span><small id="orbital-family">s ORBITAL</small></div><div class="quantum-grid"><div><span>Principal</span><strong id="qn-n">n = 1</strong></div><div><span>Angular</span><strong id="qn-l">l = 0</strong></div><div><span id="qn-m-label">Basis index</span><strong id="qn-m">m = 0</strong></div><div><span>Spin</span><strong id="qn-spin">mₛ = +½</strong></div></div><p class="basis-note" id="basis-note"></p><div class="divider"></div><div class="section-heading"><span>THE WAVEFUNCTION</span></div><div class="equation">ψₙₗₘ = Rₙₗ(r) Yₗᵐ(θ,φ)</div><p class="body-copy" id="shape-explanation"></p><p class="body-copy">The wavefunction has phase. Its squared magnitude, <b>|ψ|²</b>, is a nonnegative probability density.</p><div class="node-grid"><div><strong id="radial-nodes">0</strong><span>Radial nodes</span></div><div><strong id="angular-nodes">0</strong><span id="angular-node-caption">Angular nodes</span></div><div><strong id="total-nodes">0</strong><span>Total nodes</span></div></div><p class="node-formula">n − l − 1 <span>+</span> l <span>=</span> n − 1</p><div class="divider"></div><div class="section-heading"><span>MODEL & UNITS</span></div><div class="energy-readout"><span id="energy-value">−13.5983 <small>eV</small></span><small id="energy-label">NONRELATIVISTIC STATE ENERGY</small></div><label class="field" id="zeff-field" hidden>Demonstration Z_eff<input id="zeff" type="number" min="0.1" max="118" step="0.1" value="1"></label><div class="model-note" id="model-note"></div><div class="unit-key"><span>1 a₀</span><span>0.0529177 nm</span></div><div class="normalization"><i></i><span id="normalization">∫ |ψ|² dV = 1.000000</span></div><button class="guide-button" id="science-guide">Read the scientific guide ↗</button></div></aside>
 </main>
 <main id="lab-workspace" class="lab-workspace" aria-label="Active scientific laboratory" hidden></main>
-<footer><span>QUANTUM ATOM LAB <span class="footer-line">/</span> An interactive study of matter</span><span>NumPy + SciPy <span class="footer-line">/</span> Three.js · WebGL</span></footer>
+<footer><span>Quantum Atom Lab</span><span>NumPy · SciPy · Three.js</span></footer>
 <div id="toast" class="toast" role="alert" hidden></div>
 <dialog id="dialog" aria-labelledby="dialog-title" aria-describedby="dialog-kicker"><div class="dialog-header"><div><span class="eyebrow" id="dialog-kicker">EXPLORE</span><h2 id="dialog-title"></h2></div><button id="close-dialog" class="icon-button" aria-label="Close dialog">×</button></div><div id="dialog-body"></div></dialog>`;
 
@@ -131,12 +179,38 @@ function notify(message: string) {
   setTimeout(() => ($("toast").hidden = true), 6500);
 }
 initializeDialog();
-// Native disclosure on touch widths; desktop controls remain open.
-const atomicSettings=document.createElement('details');atomicSettings.className='atomic-settings';
-const settingsSummary=document.createElement('summary');settingsSummary.textContent='Atom & orbital controls';atomicSettings.append(settingsSummary);
-const settingsBody=document.createElement('div');settingsBody.className='atomic-settings-body';
-const leftPanel=document.querySelector('.left-panel')!;while(leftPanel.firstChild)settingsBody.append(leftPanel.firstChild);atomicSettings.append(settingsBody);leftPanel.append(atomicSettings);
-const atomicMedia=matchMedia('(max-width:760px)');const adaptAtomic=()=>{atomicSettings.open=!atomicMedia.matches;};adaptAtomic();atomicMedia.addEventListener('change',adaptAtomic);
+const compactAtomic = matchMedia('(max-width: 900px)');
+function togglePanel(id: string, open: boolean) {
+  $(id).hidden = !open;
+  document.querySelector(`[data-panel="${id}"]`)?.setAttribute('aria-expanded', String(open));
+}
+for (const button of document.querySelectorAll<HTMLButtonElement>('[data-panel]')) {
+  const id = button.dataset.panel!;
+  button.setAttribute('aria-controls', id);
+  button.setAttribute('aria-expanded', String(!$(id).hidden));
+  button.onclick = () => togglePanel(id, $(id).hidden);
+}
+const adaptPanels = () => {
+  togglePanel('atomic-parameters', !compactAtomic.matches);
+  if (compactAtomic.matches) togglePanel('atomic-inspector', false);
+};
+adaptPanels();
+compactAtomic.addEventListener('change', adaptPanels);
+function toggleRendering(open: boolean) {
+  $('atomic-render-settings').hidden = !open;
+  $('display-toggle').setAttribute('aria-expanded', String(open));
+  if (open && matchMedia('(max-width:1220px)').matches) $('atomic-render-settings').scrollIntoView({block:'nearest'});
+}
+$('display-toggle').onclick = () => toggleRendering($('atomic-render-settings').hidden);
+$('clip-settings').onclick = () => {
+  toggleRendering(true);
+  $<HTMLDetailsElement>('atomic-display').open = true;
+  $('atomic-display').querySelector<HTMLSelectElement>('[name="clip"]')?.focus();
+};
+$('close-render-settings').onclick = () => {
+  toggleRendering(false);
+  $('display-toggle').focus();
+};
 initializePresentation();
 initializeWorkspaceTools(()=>elements,z=>{
  const select=()=>{scope="ground";void selectSpecies(z,undefined,0);};
@@ -144,6 +218,60 @@ initializeWorkspaceTools(()=>elements,z=>{
  else{const p=new URLSearchParams({lab:'atomic',session:'atomic',params:JSON.stringify({z:String(z),a:String(elements[z-1].default_a),charge:'0',scope:'ground'})});location.hash=p.toString();}
 });
 document.querySelector<HTMLButtonElement>('[data-home-guide]')!.onclick=()=>scienceGuide();
+$('explore-labs').onclick=()=>{
+  $('tools-title').focus({preventScroll:true});
+  $('laboratory-directory').scrollIntoView({block:'start'});
+};
+const homeMode=$<HTMLSelectElement>('home-live-mode');
+const homeElement=$<HTMLSelectElement>('home-live-element');
+const launchLive=$<HTMLAnchorElement>('launch-live-atom');
+const pickHomeAtom=()=>{
+  const z=Number(homeElement.value);
+  if(!elements[z-1])return;
+  const route=new URLSearchParams({lab:'atomic',experience:'live',session:'atomic',
+    params:JSON.stringify({z:String(z),a:String(elements[z-1].default_a),charge:'0',scope:'ground'})});
+  launchLive.href='#'+route;
+  scope='ground';n=1;l=0;m=0;spin=.5;basis='real';overlayMode='single';mode='cloud';
+  void selectSpecies(z,undefined,0);
+};
+$('home-live-element').onchange=()=>{
+  homeMode.value=homeMode.value==='orbital'?'configuration':homeMode.value;
+  pickHomeAtom();
+};
+$('home-live-mode').onchange=()=>{
+  if(homeMode.value==='orbital'){$('demo-orbital').dispatchEvent(new Event('change'));return;}
+  if(activeZ!==Number(homeElement.value))pickHomeAtom();else void loadOrbital();
+};
+$('home-live-play').onclick=()=>{
+  if(!liveActive())return;
+  if(homeMode.value==='configuration'){
+    homeMode.value='sampling';liveAtom?.changeMode('sampling');
+  }
+  const button=$('live-timeline').querySelector<HTMLButtonElement>('[data-sample-play],[data-play]');
+  button?.click();
+  $('home-live-play').textContent=button?.textContent==='Pause'?'Pause':'Play';
+};
+$<HTMLInputElement>('home-live-rotate').onchange=()=>{
+  if(viewer){viewer.rotation=$<HTMLInputElement>('home-live-rotate').checked;viewer.invalidate();}
+};
+$('demo-orbital').onchange=()=>{
+  homeMode.value='orbital';
+  [n,l,m]=$<HTMLSelectElement>('demo-orbital').value.split(',').map(Number);
+  scope=n===1?'ground':'explore';
+  if(activeZ!==1)void selectSpecies(1,1,0);else void loadOrbital();
+};
+$('atomic-experience').onclick=()=>{
+  rememberAtomic();
+  location.hash=atomicExperienceRoute(!liveActive()).toString();
+};
+$('live-mode').onchange=()=>{
+  const value=$<HTMLSelectElement>('live-mode').value;
+  const route=readRoute();route.set('liveView',value);writeRoute(route);
+  liveAtom?.changeMode(value);
+};
+$('viewport').addEventListener('wheel', event=>{
+  if(document.body.dataset.page==='home')event.stopImmediatePropagation();
+},{capture:true,passive:true});
 $('camera-preset').onchange=()=>{viewer?.cameraPreset($<HTMLSelectElement>('camera-preset').value);rememberAtomic();};
 $('orbital-scope').onchange=()=>{
  scope=$<HTMLSelectElement>('orbital-scope').value==='explore'?'explore':'ground';
@@ -257,8 +385,8 @@ function showSpecies() {
       ? ` (${(atom.isotope.abundance * 100).toPrecision(4)}%).`
       : ".");
   $("model-badge").textContent = atom.one_electron
-    ? "ONE-ELECTRON MODEL"
-    : "HYDROGENIC APPROXIMATION";
+    ? "ANALYTICAL · ONE-ELECTRON COULOMB MODEL"
+    : "EFFECTIVE MODEL · HYDROGENIC Z_eff";
   $("zeff-field").hidden = atom.one_electron;
   overlayChoices.clear();
   const occupied = configurationAtom().electronic.occupancy.flatMap((s) =>
@@ -275,6 +403,8 @@ async function selectSpecies(z: number, a?: number, q = charge, restore?:Record<
   speciesController?.abort();speciesController=new AbortController();
   ++requestId;
   controller?.abort();
+  liveAtom?.suspend();
+  atomicDisplay?.clear();
   $("loading").hidden = false;$("retry-orbital").hidden=true;
   $("atomic-result-status").hidden=false;
   $("atomic-result-status").textContent=`Calculating current inputs. Displayed state: ${renderedAtomicLabel}.`;
@@ -298,12 +428,12 @@ async function selectSpecies(z: number, a?: number, q = charge, restore?:Record<
     if(restore){
       try{const selected:unknown=JSON.parse(restore.overlays??'[]');if(Array.isArray(selected))overlayChoices=new Set(selected.filter((s):s is string=>typeof s==='string'&&occupiedStates(configurationAtom()).some(o=>`${o.n},${o.l},${o.m}`===s)).slice(0,8));}catch{/* Invalid optional layers use defaults. */}
       for(const key of ['axes','nucleus','rotate'] as const){
-        const checked=restore[key]===undefined?key!=='rotate':restore[key]==='true';$<HTMLInputElement>(key).checked=checked;
+        const checked=restore[key]==='true';$<HTMLInputElement>(key).checked=checked;
         if(viewer){if(key==='rotate')viewer.rotation=checked;else viewer[key].visible=checked;}
       }
-      const opacity=Number(restore.opacity??'.6');if(Number.isFinite(opacity)&&opacity>=.1&&opacity<=1){$<HTMLInputElement>('opacity').value=String(opacity);$('opacity-value').textContent=`${Math.round(opacity*100)}%`;viewer?.setOpacity(opacity);}
+      const opacity=Number(restore.opacity??'.6');if(Number.isFinite(opacity)&&opacity>=.1&&opacity<=1){$<HTMLInputElement>('opacity').value=String(opacity);$('opacity-value').textContent=`${Math.round(opacity*100)}%`;atomicDisplay?.setOpacity(opacity);}
       const camera=['x','y','z'].includes(restore.camera)?restore.camera:'default';$<HTMLSelectElement>('camera-preset').value=camera;
-      let cameraRestored=false;try{cameraRestored=viewer?.restoreCamera(JSON.parse(restore.cameraState??'null'))??false;}catch{/* Use the camera preset. */}if(!cameraRestored)viewer?.cameraPreset(camera);
+      let cameraRestored=false;try{cameraRestored=viewer?.restoreCamera(JSON.parse(restore.cameraState??'null'))??false;}catch{/* Use the camera preset. */}if(cameraRestored)framingKey=orbitalFrameKey();else if(camera!=='default'){viewer?.cameraPreset(camera);framingKey=orbitalFrameKey();}
       $<HTMLSelectElement>('export-scale').value=restore.exportScale==='2'?'2':'1';
       try{const selected:unknown=JSON.parse(restore.subshells??'null');if(Array.isArray(selected))subshellChoices=new Set(selected.filter((key):key is string=>typeof key==='string'&&Array.from({length:2*l+1},(_,i)=>`${n},${l},${i-l}`).includes(key)).slice(0,8));}catch{/* Optional layer defaults. */}
       updateOverlayList();
@@ -338,15 +468,81 @@ function queryFor(on = n, ol = l, om = m) {
     zeff: String(effectiveZ),
   });
 }
+function syncAtomicExperience(live: boolean) {
+  $('atomic-workspace').classList.toggle('live-experience',live && document.body.dataset.page==='atomic');
+  $('atomic-scene').classList.toggle('live-experience', live);
+  $('atomic-render-settings').classList.toggle('live-experience',live);
+  $('atomic-experience').textContent=live?'Individual orbitals':'Live Atom';
+  $('atomic-experience').setAttribute('aria-pressed',String(live));
+  $('live-analysis').hidden=!live || document.body.dataset.page==='home';
+  $('analysis-drawer').hidden=live;
+  $('live-status').hidden=!live;
+  $<HTMLButtonElement>('home-live-play').disabled=!live && document.body.dataset.page==='home';
+  if(!live){
+    liveAtom?.leave();
+    if(document.body.dataset.page==='home')$('home-preview-model').textContent='One-electron Coulomb model';
+  }
+}
+
+async function presentLive() {
+  const id=++requestId;
+  controller?.abort();
+  atomicDisplay?.clear();
+  syncAtomicExperience(true);
+  $('loading').hidden=false;
+  $('atomic-result-status').hidden=true;
+  try {
+    const module=await(liveModule??=import('./labs/live-atom'));
+    if(id!==requestId||!liveActive())return;
+    if(!viewer){
+      $('live-config').innerHTML=`<div class="section-heading">Reference electronic configuration</div><p>${esc(configurationAtom().electronic.text)}</p><p>${esc(configurationAtom().electronic.status)}</p>`;
+      $('live-status').textContent='WebGL2 is required for the Live Atom viewport.';
+      return;
+    }
+    liveAtom??=new module.LiveAtom(viewer,{
+      config:$('live-config'),display:$('live-display'),timeline:$('live-timeline'),
+      analysis:$<HTMLDetailsElement>('live-analysis'),inspector:$('live-inspector'),status:$('live-status'),slice:$('atomic-slice'),
+    },({title,caption,model})=>{
+      $('orbital-title').textContent=title;
+      $('state-subtitle').textContent=`${atom.symbol}-${atom.a} · ${atom.electrons} e⁻`;
+      $('viewport-caption').textContent=caption;
+      $('model-badge').textContent=model;
+      $('legend').hidden=true;
+      $('scale-readout').textContent='';
+      $('home-preview-model').textContent=model;
+      $('home-live-play').textContent='Play';
+      renderedAtomicLabel=`${atom.symbol}-${atom.a} · ${title}`;
+    },extent=>atomicDisplay!.visualStyle(extent),()=>{
+      scope='ground';quantumControls();showSpecies();void loadOrbital();
+    },()=> $('prepare-configuration').click());
+    const preview=document.body.dataset.page==='home';
+    const wanted=preview?homeMode.value:readRoute().get('liveView')??'configuration';
+    $('live-mode').innerHTML=module.liveModeOptions();
+    liveAtom.show(configurationAtom(),scope==='prepared',preview,wanted);
+    $<HTMLSelectElement>('live-mode').value=liveAtom.selectedMode;
+    if(preview)viewer.rotation=$<HTMLInputElement>('home-live-rotate').checked;
+    $<HTMLButtonElement>('export').disabled=false;
+    rememberAtomic();
+  } catch(error) {
+    if(id===requestId)$('live-status').textContent=(error as Error).message;
+  } finally {
+    if(id===requestId)$('loading').hidden=true;
+  }
+}
+
 async function loadOrbital() {
   if (!atom) return;
+  if(liveActive()){await presentLive();return;}
+  syncAtomicExperience(false);
   quantumControls();
   rememberAtomic();
   const id = ++requestId;
   controller?.abort();
   controller = new AbortController();
+  atomicDisplay?.clear();
   if(scope!=='explore'&&!occupiedStates(configurationAtom()).length){
     viewer?.clearState(atom);$('loading').hidden=true;$('atomic-result-status').hidden=false;
+    $('model-badge').textContent='REFERENCE CONFIGURATION';
     $('atomic-result-status').textContent=atom.electrons===0?'Bare nucleus: no electrons occupy any orbital.':'No verified ground-state configuration is bundled for this ion. Explore mode is available for mathematical states.';
     $('orbital-title').textContent='No occupied state';$('inspector-title').textContent='No occupied state';$('orbital-family').textContent='REFERENCE CONFIGURATION';$('normalization').textContent='No occupied electron density';$('energy-value').textContent='—';$('energy-label').textContent='NO OCCUPIED STATE';$('viewport-caption').textContent='No occupied orbital density is displayed.';
     $('model-note').textContent=configurationAtom().electronic.status;$<HTMLButtonElement>('export').disabled=true;renderAnalysis();return;
@@ -366,11 +562,21 @@ async function loadOrbital() {
     renderedAtomicLabel=`${atom.symbol}-${atom.a}, charge ${atom.charge}, ${data.label}, ${mode}`;
     $<HTMLButtonElement>("export").disabled = false;
     viewer?.show(data, atom, phase, basis === "complex");
+    const nextFrame = orbitalFrameKey();
+    const reframe = framingKey !== nextFrame;
+    if (reframe) $<HTMLSelectElement>('camera-preset').value='default';
+    viewer?.frameOrbital(l, m, data.extent_a0, reframe, mode === "surface");
+    framingKey = nextFrame;
     if (viewer) viewer.nodes.visible = showNodes;
     updateInspector();
     renderAnalysis();
-    if (viewer && overlayMode !== "single") await loadOverlay(id, controller.signal);
-    if(id===requestId)$("atomic-result-status").hidden=true;
+    if (viewer && overlayMode !== "single") await loadOverlay(viewer, id, controller.signal);
+    if(id===requestId){
+      const singleOrbital=overlayMode==='single';
+      atomicDisplay?.setOrbital(data,{n,l,m,basis},mode==='cloud'&&singleOrbital,singleOrbital&&readRoute().get('lab')==='atomic');
+      $("atomic-result-status").hidden=true;
+      rememberAtomic();
+    }
   } catch (error) {
     if ((error as Error).name !== "AbortError" && id === requestId) {
       notify((error as Error).message);
@@ -383,7 +589,7 @@ async function loadOrbital() {
     if (id === requestId) $("loading").hidden = true;
   }
 }
-async function loadOverlay(id: number, signal: AbortSignal) {
+async function loadOverlay(viewer: OrbitalViewer, id: number, signal: AbortSignal) {
   const states = [
     ...(overlayMode === "subshell" ? subshellChoices : overlayChoices),
   ].map((s) => s.split(",").map(Number));
@@ -462,6 +668,7 @@ function updateInspector() {
     (atom.one_electron && atom.z > 20
       ? ". High Z: relativistic effects become significant."
       : "");
+  $('model-badge').textContent=atom.one_electron?'ANALYTICAL · ONE-ELECTRON COULOMB MODEL':'EFFECTIVE MODEL · HYDROGENIC Z_eff';
   $("normalization").textContent =
     `∫ |ψ|² dV = ${orbital.normalization.toFixed(6)}`;
   $("scale-readout").innerHTML =
@@ -532,8 +739,13 @@ function updateOverlayList() {
       }),
   );
 }
+const analysisDrawer = $<HTMLDetailsElement>('analysis-drawer');
+analysisDrawer.ontoggle = () => {
+  if (analysisDrawer.open) renderAnalysis();
+  else ++energyRevision;
+};
 function renderAnalysis() {
-  if (!atom) return;
+  if (!atom || !analysisDrawer.open || liveActive() || document.body.dataset.page !== 'atomic') return;
   if (activeTab === "occupancy") {
     $("analysis-content").innerHTML =
       `<div class="config-heading"><div><span class="eyebrow">${scope==="prepared"?`PREPARED OCCUPANCY / ${atom.one_electron?"ONE-ELECTRON STATE":"MANY-ELECTRON ENERGIES UNSOLVED"}`:atom.z > 103 ? "PREDICTED / UNVERIFIED CONFIGURATION" : "REFERENCE GROUND CONFIGURATION"} · ${atom.electrons} ELECTRONS</span><p class="configuration">${configurationAtom().electronic.text.replace(/([spdf])(\d+)/g, "$1<sup>$2</sup>")}</p></div><span class="config-status">${esc(configurationAtom().electronic.status)}</span></div><div class="occupancy-scroll">${configurationAtom().electronic.occupancy.map((s) => `<button class="subshell-diagram" data-occupied="${s.n},${s.l}" title="Inspect ${s.subshell}"><span>${s.subshell}</span><div>${s.orbitals.map((o) => `<span class="orbital-box ${o.spins.length ? "filled" : ""}">${o.spins.map((v) => (v > 0 ? "↑" : "↓")).join("")}</span>`).join("")}</div></button>`).join("")}</div><p class="analysis-note">${Object.entries(
@@ -648,7 +860,7 @@ function periodicTable() {
   modal(
     "The periodic table",
     `<div class="table-search"><span>⌕</span><input id="element-search" placeholder="Search name, symbol, or atomic number…" aria-label="Search elements" autofocus><span>118 ELEMENTS</span></div><div class="periodic-scroll"><div class="periodic-grid">${elements.map((e) => `<button class="periodic-cell category-${e.category.toLowerCase().replaceAll(" ", "-")} ${e.z === activeZ ? "current" : ""}" data-z="${e.z}" style="grid-column:${e.table_column};grid-row:${e.table_row}" title="${esc(e.name)} · ${e.category}"><small>${e.z}</small><strong>${e.symbol}</strong><span>${e.name}</span></button>`).join("")}<span class="periodic-placeholder" style="grid-row:6;grid-column:3">57–71</span><span class="periodic-placeholder" style="grid-row:7;grid-column:3">89–103</span></div></div><div id="element-preview" class="element-preview" aria-live="polite"></div><div class="table-legend"><span><i style="background:#6ca6bf"></i>Metals</span><span><i style="background:#91baa0"></i>Nonmetals</span><span><i style="background:#baad83"></i>Metalloids</span><span><i style="background:#9f9ebd"></i>Noble gases</span></div><p class="body-copy">Select any element. Isotope defaults use the largest listed natural abundance when available. Entries without verified isotope data are explicitly labeled schematic. Superheavy electron assignments carry uncertainty labels.</p>`,
-    "01 / ATOMIC SPECIES",
+    "Atomic species",
   );
   document.querySelectorAll<HTMLButtonElement>("[data-z]").forEach(
     (button) =>
@@ -684,7 +896,7 @@ function gallery() {
   modal(
     "The orbital gallery",
     `<p class="body-copy">Choose a real spherical-harmonic basis function to compute and inspect in 3D. These are mathematical states, independent of the selected atom’s occupancy.</p><div class="gallery-filters">${["s", "p", "d", "f"].map((family, i) => `<button data-gallery-family="${i}" class="${i === l ? "selected" : ""}">${family} family · ${2 * i + 1} states</button>`).join("")}</div><div class="gallery-grid" id="gallery-grid"></div><p class="body-copy">Each spatial orbital can hold two opposite spins. A whole subshell can hold 2(2l+1) electrons. Real states with m ≠ 0 combine ±|mₗ|.</p>`,
-    "02 / ORBITAL STATES",
+    "Orbital states",
   );
   const draw = (family: number) => {
     const shell = Math.max(n, family + 1);
@@ -754,6 +966,7 @@ function particleInfo(type: string) {
   );
 }
 function scienceGuide() {
+  const route=readRoute();
   const tours = [
     ["1s","Explore hydrogen 1s"],["2p","Observe a 2p nodal plane"],
     ["molecular","Compare bonding and antibonding"],["bond","Find the H₂⁺ bond minimum"],
@@ -765,9 +978,13 @@ function scienceGuide() {
   modal(
     "A guide to the quantum model",
     `
-<section class="guided-experiments"><h3>Guided working experiments</h3><p>Enabled activities open live calculations with a validated starting configuration. ${runtime.static_demo?'Browser and recorded datasets are distinguished in the <a href="/demo-guide.html" target="_blank" rel="noreferrer">public model guide</a>.':""} Change its controls, inspect the assumptions, and export the results.</p><div class="lab-actions">${tours.map(([key,label])=>`<button data-tour="${key}" ${runtime.static_demo&&["tunneling","scf","fields"].includes(key)?"disabled":""}>${label}${runtime.static_demo&&["tunneling","scf","fields"].includes(key)?" · local Python":""}</button>`).join("")}</div><p>The laboratories use different Hamiltonians: hydrogenic orbitals, fixed-center H₂⁺ LCAO, 1D dynamics, RHF and optional PySCF. Their model labels and units are part of every result; a visual resemblance does not establish physical equivalence.</p></section><div class="guide-grid"><section><h3>From amplitude to probability</h3><p>ψ = RₙₗYₗᵐ solves the nonrelativistic one-electron Coulomb problem. The radial part uses normalized associated Laguerre polynomials; the angular part uses normalized spherical harmonics.</p><p>For an infinitely heavy Z = 1 nucleus, ψ₁₀₀ = e⁻ʳ/√π in atomic units. This app includes reduced mass, so ordinary hydrogen has a slightly larger length scale.</p><h3>What the dots mean</h3><p>The radial distribution is sampled from r²|R|². Directions are sampled from |Y|² with a uniform cosθ proposal, which includes the sinθ volume factor. Each point represents a possible position measurement in the same prepared state.</p><h3>Reading a surface</h3><p>${runtime.static_demo?"Marching tetrahedra":"Marching cubes"} extracts ψ = ±t for real orbitals or |ψ| = t for complex states. The threshold is a fraction of the sampled grid peak amplitude, not a percentage of enclosed probability. Lower it to expose small radial lobes.</p></section><section><h3>Exact within a stated model</h3><p>Hydrogenic functions, nodes and energies are analytic solutions of the nonrelativistic point-nucleus Coulomb model. Numerical sampling, finite grids, and quadrature have finite precision. Relativity, fine structure, Lamb shifts and finite nuclear size are omitted; high-Z ions especially need corrections.</p><h3>Approximate many-electron orbitals</h3><p>For multi-electron species, Z_eff is an illustrative user parameter, not a calculated screening constant. Atomic Explorer does not calculate screening self-consistently. Computational Chemistry provides separate RHF and optional PySCF calculations; these do not change the illustrative atomic Z_eff model. An overlay combines separate orbital densities, not a many-electron wavefunction.</p><h3>A schematic nucleus</h3><p>A nucleus has a radius of order femtometers; electronic distances are commonly of order 10⁻¹¹–10⁻¹⁰ m. It is enlarged here so individual protons and neutrons remain visible. The lattice and particle spheres have no physical geometry claim.</p></section><section><h3>Real orbitals and quantum numbers</h3><p>n ≥ 1, 0 ≤ l &lt; n, −l ≤ mₗ ≤ l; spin is ±½. The real pₓ, pᵧ and related d/f states are superpositions of ±mₗ states. A real-basis index selects a function, not a definite L_z value. Choose the complex basis to inspect definite mₗ.</p><h3>Electron configurations</h3><p>NIST reference data are bundled for neutral H–U and their first cations, plus a small curated common-cation table. Later neutral assignments use PubChem and carry uncertainty labels. Unsupported ion configurations are not guessed. Hund diagrams illustrate occupancy; spin–orbit coupling and actual term structure are not resolved.</p><h3>Isotope data</h3><p>NIST mass/abundance records are bundled. Natural abundance does not itself imply stability. Custom compositions and defaults outside that table are explicitly unverified. Reduced nuclear mass subtracts electron rest masses from the atomic mass and neglects electronic binding mass.</p></section><section><h3>Controls</h3><p>Drag to rotate. Scroll to zoom. Right-drag or Shift-drag to pan. Focus the viewport and press R to reset. Click a nucleus particle for details. Use Tab and Enter for controls and Escape to close dialogs.</p><h3>Numerical scope</h3><p>Viewer: n = 1…8; s, p, d, f. Three bounded quality levels, 1,000–60,000 points, cached geometry, and at most two concurrent calculations. Density points are reduced during a drag. Overlay previews use a smaller mesh and at most eight occupied states.</p><h3>Primary references</h3><p><a href="https://dlmf.nist.gov/14.30" target="_blank" rel="noreferrer">NIST DLMF · Spherical harmonics ↗</a><br><a href="https://math.nist.gov/DFTdata/atomdata/configuration.html" target="_blank" rel="noreferrer">NIST · Electronic configurations ↗</a><br><a href="https://physics.nist.gov/PhysRefData/Compositions/" target="_blank" rel="noreferrer">NIST · Isotope masses and compositions ↗</a><br><a href="https://pubchem.ncbi.nlm.nih.gov/periodic-table/" target="_blank" rel="noreferrer">NIH PubChem · Elements ↗</a></p></section></div>`,
+<div data-context-guide></div><section class="guided-experiments"><h3>Guided working experiments</h3><p>Enabled activities open live calculations with a validated starting configuration. ${runtime.static_demo?'Browser and recorded datasets are distinguished in the <a href="/demo-guide.html" target="_blank" rel="noreferrer">public model guide</a>.':""} Change its controls, inspect the assumptions, and export the results.</p><div class="lab-actions">${tours.map(([key,label])=>`<button data-tour="${key}" ${runtime.static_demo&&["tunneling","scf","fields"].includes(key)?"disabled":""}>${label}${runtime.static_demo&&["tunneling","scf","fields"].includes(key)?" · local Python":""}</button>`).join("")}</div><p>The laboratories use different Hamiltonians: hydrogenic orbitals, fixed-center H₂⁺ LCAO, 1D dynamics, RHF and optional PySCF. Their model labels and units are part of every result; a visual resemblance does not establish physical equivalence.</p></section><div class="guide-grid"><section><h3>From amplitude to probability</h3><p>ψ = RₙₗYₗᵐ solves the nonrelativistic one-electron Coulomb problem. The radial part uses normalized associated Laguerre polynomials; the angular part uses normalized spherical harmonics.</p><p>For an infinitely heavy Z = 1 nucleus, ψ₁₀₀ = e⁻ʳ/√π in atomic units. This app includes reduced mass, so ordinary hydrogen has a slightly larger length scale.</p><h3>What the dots mean</h3><p>The radial distribution is sampled from r²|R|². Directions are sampled from |Y|² with a uniform cosθ proposal, which includes the sinθ volume factor. Each point represents a possible position measurement in the same prepared state.</p><h3>Reading a surface</h3><p>${runtime.static_demo?"Marching tetrahedra":"Marching cubes"} extracts ψ = ±t for real orbitals or |ψ| = t for complex states. The threshold is a fraction of the sampled grid peak amplitude, not a percentage of enclosed probability. Lower it to expose small radial lobes.</p></section><section><h3>Exact within a stated model</h3><p>Hydrogenic functions, nodes and energies are analytic solutions of the nonrelativistic point-nucleus Coulomb model. Numerical sampling, finite grids, and quadrature have finite precision. Relativity, fine structure, Lamb shifts and finite nuclear size are omitted; high-Z ions especially need corrections.</p><h3>Approximate many-electron orbitals</h3><p>For multi-electron species, Z_eff is an illustrative user parameter, not a calculated screening constant. Atomic Explorer does not calculate screening self-consistently. Computational Chemistry provides separate RHF and optional PySCF calculations; these do not change the illustrative atomic Z_eff model. An overlay combines separate orbital densities, not a many-electron wavefunction.</p><h3>A schematic nucleus</h3><p>A nucleus has a radius of order femtometers; electronic distances are commonly of order 10⁻¹¹–10⁻¹⁰ m. It is enlarged here so individual protons and neutrons remain visible. The lattice and particle spheres have no physical geometry claim.</p></section><section><h3>Real orbitals and quantum numbers</h3><p>n ≥ 1, 0 ≤ l &lt; n, −l ≤ mₗ ≤ l; spin is ±½. The real pₓ, pᵧ and related d/f states are superpositions of ±mₗ states. A real-basis index selects a function, not a definite L_z value. Choose the complex basis to inspect definite mₗ.</p><h3>Electron configurations</h3><p>NIST reference data are bundled for neutral H–U and their first cations, plus a small curated common-cation table. Later neutral assignments use PubChem and carry uncertainty labels. Unsupported ion configurations are not guessed. Hund diagrams illustrate occupancy; spin–orbit coupling and actual term structure are not resolved.</p><h3>Isotope data</h3><p>NIST mass/abundance records are bundled. Natural abundance does not itself imply stability. Custom compositions and defaults outside that table are explicitly unverified. Reduced nuclear mass subtracts electron rest masses from the atomic mass and neglects electronic binding mass.</p></section><section><h3>Controls</h3><p>Drag to rotate. Scroll to zoom. Right-drag or Shift-drag to pan. Focus the viewport and press R to reset. Click a nucleus particle for details. Use Tab and Enter for controls and Escape to close dialogs.</p><h3>Numerical scope</h3><p>Viewer supports n = 1…8 and s, p, d, f families. Standard cloud samples use the selected engine quality, with up to one million progressive samples for single orbitals on supported devices. Draw counts adapt during camera motion. Overlay previews use a smaller mesh and at most eight occupied states.</p><h3>Primary references</h3><p><a href="https://dlmf.nist.gov/14.30" target="_blank" rel="noreferrer">NIST DLMF · Spherical harmonics ↗</a><br><a href="https://math.nist.gov/DFTdata/atomdata/configuration.html" target="_blank" rel="noreferrer">NIST · Electronic configurations ↗</a><br><a href="https://physics.nist.gov/PhysRefData/Compositions/" target="_blank" rel="noreferrer">NIST · Isotope masses and compositions ↗</a><br><a href="https://pubchem.ncbi.nlm.nih.gov/periodic-table/" target="_blank" rel="noreferrer">NIH PubChem · Elements ↗</a></p></section></div>`,
     "SCIENTIFIC BASIS & LIMITATIONS",
   );
+  const context=document.querySelector<HTMLElement>("[data-context-guide]")!;
+  void import("./app/context-guide").then(({contextGuide})=>{
+    if(context.isConnected)context.innerHTML=contextGuide(route);
+  }).catch(()=>{/* The existing guide remains available when the extra context cannot load. */});
   document.querySelectorAll<HTMLButtonElement>("[data-tour]").forEach(button => button.onclick = () => {
     const key = button.dataset.tour!; closeModal();
     if (key === "1s" || key === "2p") {
@@ -775,6 +992,7 @@ function scienceGuide() {
       scope=key==="1s"?"ground":"explore";
       n = key === "1s" ? 1 : 2; l = key === "1s" ? 0 : 1; m = 0;
       basis = "real"; showNodes = key === "2p"; mode = key === "2p" ? "surface" : "cloud";
+      $('atomic-scene').dataset.atomicMode = mode;atomicDisplay?.setVolume(false, false);
       overlayMode = "single"; quality = runtime.mode==='public'?"preview":"balanced"; points = runtime.mode==='public'?5000:18000; threshold = .06;
       $<HTMLSelectElement>("basis").value = basis; $<HTMLSelectElement>("quality").value = quality;
       $<HTMLSelectElement>("overlay").value = overlayMode; $<HTMLInputElement>("nodes").checked = showNodes;
@@ -887,7 +1105,10 @@ $("zeff").oninput = () => {
   zeffTimer = setTimeout(commitZeff, 300);
 };
 function changeMode(value: string) {
+  if (mode === value) { atomicDisplay?.setVolume(false); return; }
   mode = value;
+  $('atomic-scene').dataset.atomicMode = mode;
+  atomicDisplay?.setVolume(false, false);
   ["cloud", "surface"].forEach((v) =>
     { $(v).classList.toggle("selected", v === mode); $(v).setAttribute("aria-pressed",String(v===mode)); },
   );
@@ -897,6 +1118,7 @@ function changeMode(value: string) {
 }
 $("cloud").onclick = () => changeMode("cloud");
 $("surface").onclick = () => changeMode("surface");
+$('volume-mode').onclick = () => atomicDisplay?.setVolume(true);
 function changePhase(value: boolean) {
   phase = value;
   $("phase").classList.toggle("selected", phase);
@@ -912,7 +1134,7 @@ $("reset").onclick = () => {viewer?.reset();$<HTMLSelectElement>('camera-preset'
 $("axes").onchange = () =>
   { if (viewer) { viewer.axes.visible = $<HTMLInputElement>("axes").checked; viewer.invalidate(); } rememberAtomic(); };
 $("nucleus").onchange = () =>
-  { if (viewer) { viewer.nucleus.visible = $<HTMLInputElement>("nucleus").checked; viewer.invalidate(); } rememberAtomic(); };
+  { if (viewer) { viewer.nucleus.visible = $<HTMLInputElement>("nucleus").checked; viewer.invalidate(); } if(liveActive())liveAtom?.style();rememberAtomic(); };
 $("nodes").onchange = () => {
   showNodes = $<HTMLInputElement>("nodes").checked;
   void loadOrbital();
@@ -922,7 +1144,7 @@ $("rotate").onchange = () =>
 $("opacity").oninput = () => {
   const value = Number($<HTMLInputElement>("opacity").value);
   $("opacity-value").textContent = `${Math.round(value * 100)}%`;
-  viewer?.setOpacity(value);rememberAtomic();
+  atomicDisplay?.setOpacity(value);if(liveActive())liveAtom?.style();rememberAtomic();
 };
 $("points").oninput = () => {
   $("points-value").textContent =
@@ -964,10 +1186,18 @@ document.querySelectorAll<HTMLButtonElement>("[data-tab]").forEach(
     }),
 );
 $("export").onclick = () => {
+  if (liveActive() && viewer && liveAtom?.ready) {
+    const link=document.createElement('a');
+    link.download=`live-atom-${atom.symbol}-${liveAtom.selectedMode}.png`;
+    link.href=viewer.screenshot(renderedAtomicLabel,$('state-subtitle').textContent??'Live Atom',
+      $('viewport-caption').textContent??undefined,Number($<HTMLSelectElement>('export-scale').value),atomicDisplay?.transparentPng);
+    link.click();return;
+  }
   if (!viewer || !orbital) { notify("No rendered orbital available to export."); return; }
   const link = document.createElement("a");
   link.download = `quantum-${n}${"spdf"[l]}-${m}.png`;
-  link.href = viewer.screenshot(`${atom.symbol}-${atom.a} · ${orbital.label} · ${orbital.model}`, `Length: a₀ · ${mode} · ${basis} basis · nucleus schematic${mode === "surface" ? ` · amplitude threshold ${threshold}` : ""}`,undefined,Number($<HTMLSelectElement>("export-scale").value));
+  const volume = atomicDisplay?.showingVolume;
+  link.href = viewer.screenshot(`${atom.symbol}-${atom.a} · ${orbital.label} · ${orbital.model}`, `Length: a₀ · ${volume?'density volume':mode} · ${basis} basis · nucleus schematic${!volume && mode === "surface" ? ` · amplitude threshold ${threshold}` : ""}${atomicDisplay?.exportNote()??''}`,volume?'Volume opacity integrates relative probability density along the view ray.':undefined,Number($<HTMLSelectElement>("export-scale").value),atomicDisplay?.transparentPng);
   link.click();
   notify(
     "Viewport image saved with model and unit labels.",
@@ -976,27 +1206,64 @@ $("export").onclick = () => {
 
 function rememberAtomic(){
  if(readRoute().get('lab')!=='atomic'||!atom)return;
- rememberParameters('atomic',{...Object.fromEntries(queryFor()),scope,prepared:prepared?JSON.stringify(prepared):"",cameraState:viewer?JSON.stringify(viewer.cameraState()):"",subshells:JSON.stringify([...subshellChoices]),exportScale:$<HTMLSelectElement>("export-scale").value,phase:String(phase),tab:activeTab,overlay:overlayMode,overlays:JSON.stringify([...overlayChoices]),axes:String($<HTMLInputElement>('axes').checked),nucleus:String($<HTMLInputElement>('nucleus').checked),opacity:$<HTMLInputElement>('opacity').value,rotate:String($<HTMLInputElement>('rotate').checked),camera:$<HTMLSelectElement>('camera-preset').value});
+ rememberParameters('atomic',{...Object.fromEntries(queryFor()),scope,prepared:prepared?JSON.stringify(prepared):"",cameraState:viewer?JSON.stringify(viewer.cameraState()):"",subshells:JSON.stringify([...subshellChoices]),exportScale:$<HTMLSelectElement>("export-scale").value,phase:String(phase),tab:activeTab,overlay:overlayMode,overlays:JSON.stringify([...overlayChoices]),axes:String($<HTMLInputElement>('axes').checked),nucleus:String($<HTMLInputElement>('nucleus').checked),opacity:$<HTMLInputElement>('opacity').value,rotate:String($<HTMLInputElement>('rotate').checked),camera:$<HTMLSelectElement>('camera-preset').value,display:atomicDisplay?.serialize()??''});
 }
-function navigateAtomic(active:boolean){
- if(!active){controller?.abort();speciesController?.abort();++requestId;++speciesId;++energyRevision;return;}
+async function navigateAtomic(active:boolean){
+ const navigation=++atomicNavigation;
+ if(!active){syncAtomicExperience(false);controller?.abort();speciesController?.abort();atomicDisplay?.clear();++requestId;++speciesId;++energyRevision;return;}
  if(!atomicReady)return;
+ if(!viewer&&!$('viewport').querySelector('.webgl-fallback')){
+  $('loading').hidden=false;
+  try {
+   const {OrbitalViewer}=await import('./visualization/viewer');
+   if(navigation!==atomicNavigation)return;
+   viewer=new OrbitalViewer($('viewport'),particleInfo);
+   viewer.axes.visible=false;viewer.nucleus.visible=false;
+   atomicDisplay=new AtomicDisplay($('atomic-display'),viewer,$('viewport-caption'),$('atomic-slice'),()=>{
+    if (document.body.dataset.page === 'atomic') {
+      try { localStorage.setItem('qal-display',atomicDisplay!.serialize()); } catch { /* Optional preference. */ }
+    }
+    if(liveActive())liveAtom?.style();
+    rememberAtomic();
+   });
+  } catch(error){
+   if(navigation!==atomicNavigation)return;
+   const fallback=document.createElement('div');fallback.className='webgl-fallback';fallback.setAttribute('role','status');fallback.innerHTML='<strong>3D rendering is unavailable</strong><p>Enable WebGL2 / hardware acceleration and reload. Element configurations, state information and numerical analysis remain available below.</p>';$('viewport').append(fallback);
+   notify('WebGL could not initialize. Enable hardware acceleration and reload. '+(error as Error).message);
+  }
+ }
  if(readRoute().get('lab')==='home'){
+  liveAtom?.leave();
+  homeElement.selectedIndex=Array.from(homeElement.options).findIndex(option=>option.defaultSelected);
+  homeMode.value='configuration';
+  $<HTMLInputElement>('home-live-rotate').checked=false;
+  syncAtomicExperience(true);
+  atomicDisplay?.clear();
+  atomicDisplay?.restore();
+  if (viewer) { viewer.axes.visible=false;viewer.nucleus.visible=false;viewer.rotation=false; }
+  atomicDisplay?.setOpacity(.6);
+  framingKey='';
+  $<HTMLSelectElement>('demo-orbital').value='1,0,0';
   scope='ground';n=1;l=0;m=0;spin=.5;basis='real';mode='cloud';overlayMode='single';phase=true;
   $<HTMLSelectElement>('overlay').value='single';
+  $('atomic-scene').dataset.atomicMode='cloud';
   $('cloud').classList.add('selected');$('surface').classList.remove('selected');
   $('cloud').setAttribute('aria-pressed','true');$('surface').setAttribute('aria-pressed','false');
   $('phase').classList.add('selected');$('density').classList.remove('selected');
   showNodes=false;$<HTMLInputElement>('nodes').checked=false;
   $('point-control').hidden=false;$('threshold-control').hidden=true;
-  void selectSpecies(1,1,0);return;
+  pickHomeAtom();return;
  }
- const saved=savedParameters('atomic');
- if(!saved){if(!atom)void selectSpecies(1,1,0);return;}
+ syncAtomicExperience(liveActive());
+ framingKey='';
+ const saved=savedParameters('atomic')??{};
+ let displayPreference: string | null = null;
+ try { displayPreference=localStorage.getItem('qal-display'); } catch { /* Optional preference. */ }
+ atomicDisplay?.restore(saved.display??displayPreference??undefined);
  const value=(key:string,fallback:number,min:number,max:number,integer=true)=>{const v=Number(saved[key]);return Number.isFinite(v)&&v>=min&&v<=max&&(!integer||Number.isInteger(v))?v:fallback;};
  scope=saved.scope==='prepared'?'prepared':saved.scope==='explore'||(!saved.scope&&saved.n!==undefined)?'explore':'ground';
  n=value('n',1,1,8);l=value('l',0,0,Math.min(n-1,3));m=value('m',0,-l,l);spin=saved.spin==='-0.5'?-.5:.5;
- basis=saved.basis==='complex'?'complex':'real';mode=saved.mode==='surface'?'surface':'cloud';quality=runtime.mode==='public'?'preview':['preview','balanced','high'].includes(saved.quality)?saved.quality:'preview';
+ basis=saved.basis==='complex'?'complex':'real';mode=saved.mode==='surface'?'surface':'cloud';$('atomic-scene').dataset.atomicMode=mode;quality=runtime.mode==='public'?'preview':['preview','balanced','high'].includes(saved.quality)?saved.quality:'preview';
  points=value('points',5000,1000,runtime.atomic_max_points);threshold=value('threshold',.06,.005,.4,false);effectiveZ=value('zeff',1,.1,118,false);showNodes=saved.nodes==='true';phase=saved.phase!=='false';
  quantumControls(false);$<HTMLSelectElement>('quality').value=quality;$<HTMLInputElement>('points').value=String(points);$('points-value').textContent=`${points/1000}k`;
  $<HTMLInputElement>('threshold').value=String(threshold);$('threshold-value').textContent=`${(threshold*100).toFixed(1)}%`;$<HTMLInputElement>('nodes').checked=showNodes;$<HTMLInputElement>('zeff').value=String(effectiveZ);
@@ -1005,7 +1272,8 @@ function navigateAtomic(active:boolean){
  overlayMode=['single','occupied','subshell'].includes(saved.overlay)?saved.overlay:'single';$<HTMLSelectElement>('overlay').value=overlayMode;
  activeTab=['occupancy','radial','angular','energy'].includes(saved.tab)?saved.tab:'occupancy';
  document.querySelectorAll<HTMLButtonElement>('[data-tab]').forEach(tab=>{const selected=tab.dataset.tab===activeTab;tab.classList.toggle('active',selected);tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;if(selected)$('analysis-content').setAttribute('aria-labelledby',tab.id);});
- const z=value('z',1,1,118),a=value('a',z,z,350),q=value('charge',0,z-118,z);
+ const z=value('z',1,1,118);
+ const a=value('a',elements[z-1]?.default_a??z,z,350),q=value('charge',0,z-118,z);
  void selectSpecies(z,a,q,saved);
 }
 async function start() {
@@ -1017,16 +1285,6 @@ async function start() {
     $<HTMLInputElement>('points').max=String(runtime.atomic_max_points);$<HTMLInputElement>('points').value='5000';$('points-value').textContent='5k';
   }
   quantumControls();$<HTMLSelectElement>('quality').value=quality;$<HTMLInputElement>('points').value=String(points);$('points-value').textContent=`${points/1000}k`;
-  try {
-    viewer = new OrbitalViewer($("viewport"), particleInfo);
-  } catch (error) {
-    $("loading").hidden = true;
-    const fallback=document.createElement('div');fallback.className='webgl-fallback';fallback.setAttribute('role','status');fallback.innerHTML='<strong>3D rendering is unavailable</strong><p>Enable WebGL2 / hardware acceleration and reload. Element configurations, state information and numerical analysis remain available below.</p>';$('viewport').append(fallback);
-    notify(
-      "WebGL could not initialize. Enable hardware acceleration and reload. " +
-        (error as Error).message,
-    );
-  }
   try {
     elements = await api<ElementData[]>("/api/elements");
     atomicReady=true;initializeNavigation({guide:scienceGuide,atomic:navigateAtomic});
@@ -1044,6 +1302,10 @@ async function start() {
 registerLazyLab("spectroscopy",async()=>(await import("./labs/spectroscopy")).mountSpectroscopy);
 registerLazyLab("experiments",async()=>(await import("./labs/experiments")).mountExperiments);
 registerLazyLab("dynamics",async()=>(await import("./labs/dynamics")).mountDynamics);
+registerLazyLab("nuclear",async()=>(await import("./labs/nuclear")).mountNuclear);
+registerLazyLab("learning",async()=>(await import("./labs/scientific-learning")).mountScientificLearning);
+registerLazyLab("research",async()=>(await import("./labs/research")).mountResearch);
+registerLazyLab("validation",async()=>(await import("./labs/validation")).mountValidation);
 registerLazyLab("materials",async()=>(await import("./labs/materials")).mountMaterials);
 registerLazyLab("periodic",async()=>{const module=await import("./labs/periodic");return host=>module.mountPeriodic(host,elements);});
 registerLazyLab("compare",async()=>{const module=await import("./labs/orbital-comparison");return host=>module.mountOrbitalComparison(host,elements);});
@@ -1071,5 +1333,8 @@ tabs.forEach((button, index) => {
   });
 });
 $("analysis-content").setAttribute("aria-labelledby", tabs[0].id);
-window.addEventListener("pagehide", () => { controller?.abort(); speciesController?.abort(); viewer?.dispose(); queueMicrotask(disposeIdleRenderers); });
+window.addEventListener("pagehide", event => {
+  if(event.persisted)return;
+  ++atomicNavigation;controller?.abort();speciesController?.abort();atomicDisplay?.clear();viewer?.dispose();
+});
 void start();

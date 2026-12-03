@@ -26,12 +26,14 @@ jobs:
           python -m unittest discover -s tests -v
           python examples/sdk_basics.py
           python -m pip check
+      - name: Verify documentation links
+        run: python scripts/check_documentation_links.py
       - name: Verify standalone wheel
         run: |
           python -m pip wheel . --no-build-isolation --no-deps --wheel-dir /tmp/qal-wheel
           python scripts/verify_wheel.py /tmp/qal-wheel
   chemistry-and-browser:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -49,15 +51,23 @@ jobs:
           .venv/bin/python -m pip install setuptools==84.2.1
           .venv/bin/python -m pip install '.[computation]' --no-build-isolation
           .venv/bin/python -m unittest discover -s tests -v
+          .venv/bin/python -m pip check
+          .venv/bin/python examples/sdk_chemistry.py
       - run: npm --prefix frontend ci
+      - name: Reproduce independent Live Atom radial-density benchmarks
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+          OMP_NUM_THREADS: '1'
+        run: .venv/bin/python scripts/benchmark_atomic_density.py
       - name: Shared frontend lifecycle regressions
         run: node scripts/test_frontend_lifecycle.mjs
       - run: npm --prefix frontend run build
-      - run: npx playwright install --with-deps chrome
+      - name: Verify the runner's Chrome channel
+        run: google-chrome --version
         working-directory: frontend
       - run: npm --prefix frontend run test:e2e
   public-container:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v6
@@ -77,7 +87,8 @@ jobs:
           python scripts/wait_public.py http://127.0.0.1:8767/api/health
           python scripts/public_smoke.py http://127.0.0.1:8767
       - run: npm --prefix frontend ci
-      - run: npx playwright install --with-deps chrome
+      - name: Verify the runner's Chrome channel
+        run: google-chrome --version
         working-directory: frontend
       - name: Reset smoke-test quota before independent browser suite
         run: |
@@ -95,7 +106,7 @@ jobs:
           docker stats --no-stream qal-public-ci || true
           docker inspect qal-public-ci --format '{{json .State.Health}}' || true
   static-pages:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v6
@@ -109,9 +120,40 @@ jobs:
         run: npm --prefix frontend run test:science
       - name: Build static artifact without Python or cloud functions
         run: npm --prefix frontend run build:pages
-      - run: npx playwright install --with-deps chrome
+      - name: Verify the runner's Chrome channel
+        run: google-chrome --version
         working-directory: frontend
       - name: Static browser workflows with API traffic blocked
         env:
           QAL_STATIC_TEST: '1'
         run: npm --prefix frontend run test:e2e
+  static-browser-compatibility:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: [firefox, webkit]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm --prefix frontend ci
+      - run: npm --prefix frontend run build:pages
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+        working-directory: frontend
+      - name: Verify new laboratory workflows
+        env:
+          QAL_STATIC_TEST: '1'
+          QAL_TEST_BROWSER: ${{ matrix.engine }}
+        run: npm --prefix frontend run test:e2e -- qal-extensions.spec.ts
+      - name: Verify Live Atom fullscreen focus
+        env:
+          QAL_STATIC_TEST: '1'
+          QAL_TEST_BROWSER: ${{ matrix.engine }}
+        run: >-
+          npm --prefix frontend run test:e2e -- live-atom.spec.ts --grep
+          'immersive keyboard shortcut|fullscreen keyboard context|delayed native fullscreen exit'

@@ -6,7 +6,7 @@ test.beforeEach(async({page})=>{
 });
 test('modernized home, carbon occupancy and explicit exploration work without an API',async({page})=>{
  await page.goto('/#lab=home');await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#home-scene canvas')).toBeVisible();
- await page.getByRole('link',{name:'Enter the laboratory'}).click();await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('[data-family="1"]')).toBeHidden();
+ await page.getByRole('link',{name:'Open Static Orbitals'}).click();await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('[data-family="1"]')).toBeHidden();
  await page.locator('#command-search').click();await page.locator('#command-input').fill('carbon');await page.keyboard.press('Enter');await expect(page.locator('#element-name')).toHaveText('Carbon');await page.locator('[data-ground="2,1"]').click();await expect(page.locator('#orbital-shortcuts button')).toHaveCount(2);
  await page.locator('#orbital-scope').selectOption('explore');await page.locator('[data-family="3"]').click();await expect(page.locator('#orbital-title')).toContainText('4f');await expect(page.locator('#occupancy-note')).toContainText('Unoccupied');await page.reload();await expect(page.locator('#orbital-scope')).toHaveValue('explore');await expect(page.locator('#orbital-title')).toContainText('4f');
 });
@@ -28,6 +28,19 @@ test('static build performs real s/p/d/f calculations, camera actions and labele
  await page.locator('#basis').selectOption('complex');await page.locator('#orientation').selectOption('3');await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#legend')).toContainText('arg(ψ)');
  const canvas=page.locator('#viewport canvas'),box=(await canvas.boundingBox())!;await page.mouse.move(box.x+box.width*.5,box.y+box.height*.5);await page.mouse.down();await page.mouse.move(box.x+box.width*.6,box.y+box.height*.6,{steps:5});await page.mouse.up();await page.mouse.wheel(0,-200);
  const download=page.waitForEvent('download');await page.locator('#export').click();expect(await(await download).failure()).toBeNull();expect(calls).toEqual([]);
+});
+test('the static renderer supports a seeded million-point cloud and restores the standard preview',async({page})=>{
+ await page.locator('#display-toggle').click();
+ await page.getByText('Particle styling & clipping',{exact:true}).click();
+ await page.getByLabel('Cloud samples').selectOption('1000000');
+ // Completion must occur before the production worker's 20-second fallback.
+ await expect(page.locator('[data-cloud-progress]')).toHaveText('1,000,000 samples ready.', {timeout: 20_000});
+ await expect(page.locator('#viewport-caption')).toContainText('1,000,000 displayed probability samples');
+ await page.getByLabel('Visible sample fraction').fill('0.05');
+ await expect(page.locator('#viewport-caption')).toContainText('50,000 displayed probability samples');
+ await page.getByLabel('Cloud samples').selectOption('standard');
+ await expect(page.locator('#viewport-caption')).toContainText('5,000 probability samples');
+ await expect(page.locator('#loading')).toBeHidden();
 });
 test('elements, isotopes, ions and atomic URL state work without an API',async({page})=>{
  await page.locator('#isotope').selectOption('2');await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('#neutron-info')).toContainText('1');

@@ -11,7 +11,7 @@ test('homepage reuses the live viewport and enters a default ground-state worksp
  await page.goto('/');await expect(page.locator('#loading')).toBeHidden();
  await expect(page.locator('#home-workspace')).toBeVisible();await expect(page.locator('#home-scene canvas')).toBeVisible();
  const canvas=await page.locator('#viewport canvas').elementHandle();
- await page.getByRole('link',{name:'Enter the laboratory'}).click();await expect(page.locator('#atomic-workspace')).toBeVisible();
+ await page.getByRole('link',{name:'Open Static Orbitals'}).click();await expect(page.locator('#atomic-workspace')).toBeVisible();
  expect(await page.locator('#viewport canvas').evaluate((el,old)=>el===old,canvas)).toBe(true);
  await expect(page.locator('#orbital-scope')).toHaveValue('ground');await expect(page.locator('#occupied-picker button')).toHaveText('1s1');
  await expect(page.locator('[data-family="1"]')).toBeHidden();await expect(page.locator('#n option:enabled')).toHaveCount(1);
@@ -25,6 +25,7 @@ test('hydrogen exploration is explicit and never claims an excitation',async({pa
 });
 test('helium, carbon and reference exceptions expose only occupied subshells',async({page})=>{
  await atomic(page);
+ await page.locator('#analysis-drawer > summary').click();
  for(const [z,configuration] of [[2,'1s2'],[6,'1s2 2s2 2p2'],[11,'3s1'],[24,'3d5 4s1'],[26,'3d6 4s2'],[29,'3d10 4s1'],[46,'4d10'],[58,'4f1 5d1 6s2']] as const){
   await choose(page,z);for(const subshell of configuration.split(' '))await expect(page.locator('.configuration')).toContainText(subshell);
   const reference=await(await page.request.get(`/api/species?z=${z}`)).json();
@@ -48,6 +49,7 @@ test('command search is keyboard accessible and opens an element ground state',a
 });
 test('atomic display settings and a saved preset survive route changes and refresh',async({page})=>{
  await atomic(page);await choose(page,6);await page.locator('[data-ground="2,1"]').click();await expect(page.locator('#loading')).toBeHidden();
+ await page.locator('#display-toggle').click();await page.locator('#atomic-display > summary').click();await page.locator('.scene-settings > summary').click();
  await page.locator('#axes').uncheck();await page.locator('#opacity').fill('0.75');await page.locator('#camera-preset').selectOption('z');
  await page.locator('#experiment-presets').click();await page.locator('#preset-form input').fill('Carbon p state');await page.locator('#preset-form button').click();await expect(page.locator('#preset-status')).toContainText('saved');
  await page.keyboard.press('Escape');await choose(page,1);
@@ -83,9 +85,9 @@ test('theme preference survives reload and denied storage does not prevent start
  await page.addInitScript(()=>{Storage.prototype.setItem=()=>{throw new Error('Storage denied');};Storage.prototype.getItem=()=>{throw new Error('Storage denied');};});
  await page.reload();await expect(page.locator('#orbital-title')).toHaveText('1s');await expect(page.locator('#loading')).toBeHidden();
 });
-test('mobile controls open as a native disclosure and allow real element changes',async({page})=>{
+test('mobile orbital controls open and allow real element changes',async({page})=>{
  await page.setViewportSize({width:390,height:844});await atomic(page);
- await expect(page.locator('#open-table')).toBeHidden();await page.getByText('Atom & orbital controls',{exact:true}).click();await choose(page,6);
+ await expect(page.locator('#open-table')).toBeHidden();await page.getByRole('button',{name:'Orbital controls',exact:true}).click();await choose(page,6);
  await expect(page.locator('#occupied-picker button')).toHaveCount(3);
 });
 test('command results announce keyboard selection and open a specific experiment',async({page})=>{

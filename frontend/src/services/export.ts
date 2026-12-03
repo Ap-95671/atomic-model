@@ -11,7 +11,9 @@ export async function plotPng(svg: SVGSVGElement, name: string) {
   const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:'image/svg+xml'}));
   try {
     const image=new Image(); image.src=url; await image.decode();
-    const canvas=document.createElement('canvas'); canvas.width=1520; canvas.height=580;
+    const canvas=document.createElement('canvas');
+    const {width,height}=svg.viewBox.baseVal;
+    canvas.width=width>0?2*width:1520; canvas.height=height>0?2*height:580;
     canvas.getContext('2d')!.drawImage(image,0,0,canvas.width,canvas.height);
     const blob=await new Promise<Blob>((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(new Error('PNG export failed')),'image/png'));
     download(name,blob,'image/png');

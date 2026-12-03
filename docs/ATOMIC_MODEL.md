@@ -39,6 +39,11 @@ angular density with uniform cosθ and φ proposals. The spherical volume
 factor is included. Samples represent outcomes from repeated measurements in
 an identically prepared state, not known simultaneous electron positions.
 
+On the 4.0 development branch the high-density worker uses the same radial
+and angular probability laws with a configurable seed. The optional clipping
+slice displays `|ψ|²` in `a₀⁻³`. See [atomic rendering](RENDERING_ENGINE.md)
+for the finite-grid sampling and presentation controls.
+
 Surfaces use scikit-image marching cubes on a vectorized wavefunction grid.
 The grid is concentrated near the origin; vertices are mapped back to physical
 coordinates after extraction. Positive and negative real amplitude surfaces

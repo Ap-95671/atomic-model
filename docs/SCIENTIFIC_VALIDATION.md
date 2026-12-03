@@ -1,4 +1,103 @@
-# Scientific validation — Quantum Lab 2 milestones
+# Scientific validation
+
+## Workspace and Live Atom development preview
+
+| Check | Observed result |
+| --- | --- |
+| Python regressions with optional chemistry installed | 144 passed |
+| Browser scientific reference and invariant checks | 13,365 passed, including 3,318 Live Atom checks |
+| Full local Chrome workflows | 173 passed |
+| API-blocked Pages Chrome workflows | 30 passed, one local-only case skipped |
+| API-blocked Playwright WebKit Live Atom workflows | 5 passed |
+| Builds and packaging | Local and static TypeScript/Vite builds, pip consistency, and core and chemistry SDK examples passed |
+
+The 1 December completion audit reproduced these counts on the candidate
+with the explicit Static Orbitals homepage entry point. A separate run of
+the production-source Chrome suite passed 16 cases on the public HTTPS site.
+The candidate’s five focused WebKit runs used Playwright’s engine on macOS.
+Native Safari and broader device testing remain tracked in
+[issue #16](https://github.com/Ap-95671/atomic-model/issues/16).
+
+The candidate checks cover every bundled reference configuration, occupation
+and radial integrals, seeded sampling, analytic hydrogen density and moments,
+stationary and coherent states, selection rules and supported fields. The
+full-atom benchmark verifies internal model invariants. Independent
+many-electron density comparisons are tracked in
+[issue #15](https://github.com/Ap-95671/atomic-model/issues/15).
+The hosted Actions conclusions for this candidate appear on
+[draft PR #12](https://github.com/Ap-95671/atomic-model/pull/12/checks).
+[Live Atom validation and benchmark details](LIVE_ATOM.md#verification-and-performance)
+
+## Quantum experiments, numerical dynamics and materials
+
+Open **Scientific Validation** to run ten offline analytical cases and export
+their inputs, reference values, absolute and relative errors and tolerance
+rationale. Run `npm --prefix frontend run test:science` for the broader
+scripted numerical tests. The [development report](QUANTUM_LAB_4_LAB_INCREMENT.md)
+records observed errors, performance, scope and browser coverage.
+
+NIST ASD publishes versioned critically evaluated atomic data. CCCBDB
+SRD 101 release 22 publishes experimental and computed chemistry references
+with separate contributors and methods. MolSSI QCArchive provides
+versioned server APIs and offline dataset views, with permissions and
+provenance to verify per selected published dataset. IAEA LiveChart
+documents an API sourced from ENSDF and other contributing evaluations.
+The application links to these databases. This increment uses analytical
+cases and CODATA constants. Any later bundled record selection needs
+dataset-specific attribution, version, redistribution review and a checksum.
+
+[NIST ASD](https://www.nist.gov/pml/atomic-spectra-database) ·
+[NIST CCCBDB](https://cccbdb.nist.gov/) ·
+[NIST use terms](https://www.nist.gov/copyrights-disclaimers) ·
+[QCArchive dataset views](https://docs.qcarchive.molssi.org/user_guide/datasets/caching.html) ·
+[IAEA LiveChart API](https://www-nds.iaea.org/relnsd/vcharthtml/api_v0_guide.html) ·
+[IAEA use terms](https://nucleus.iaea.org/Pages/Others/Terms-Of-Use.aspx)
+
+## Historical scientific records
+
+## Numerical propagation and open-system optics continuation
+
+- Browser TDSE checks cover the analytical complex free Gaussian in 1D and as
+  a separable 2D product, the hard-wall ground-state phase, a Crank–Nicolson
+  comparison with the free reference, oscillator time-step refinement, a
+  driven momentum mean, absorbing norm loss and barrier transmission against
+  a bandwidth-weighted stationary reference. Double slits are checked for
+  nonzero reflected and transmitted populations and transverse symmetry.
+- Local 3D tests compare three-component momentum and position with a
+  separable Gaussian and compare the complex plane with an analytical
+  solution. They verify harmonic phase convergence, absorption, output
+  limits and the cancellable job path without the optional PySCF dependency.
+- The optical Bloch integrator composes an exact coherent rotation with exact
+  Markovian damping in symmetric order. Independent RK4 agrees in the detuned
+  population and coherence reference within `10⁻⁵`. The suite also checks
+  exponential population decay, density-matrix positivity, and the weak-drive
+  and half-maximum linewidth limits.
+- The Coulomb volume grid matches analytical 1s physical-density samples and
+  a zero-density 2p₀ nodal plane. Chromium exercises actual texture lifetimes,
+  draw changes under thresholds and restoration of an idle lost context.
+
+## 4.0 development record
+
+Browser cloud sampling uses the same normalized Coulomb radial and angular
+functions as the existing parity suite. Added seeded duplicate-sample checks,
+100,000-sample runs for the 1s radial first and second moments, 1s inversion
+symmetry, real 2pₓ and complex 2p angular moments, and phase conventions.
+Density slices match the analytical hydrogenic 1s density at the centre and
+corner of an offset oblique plane. The 2p₀ slice through its XY node is zero.
+The browser science script reports 5,524 scalar/array checks after these additions.
+
+Coherent drive adds 980 checks for resonant π/2π pulses, zero drive and
+forbidden coupling, detuning symmetry, bounded probabilities, conserved
+population and input limits. An independent fourth-order Runge–Kutta
+integration of the complex Schrödinger state agrees with the closed-form
+detuned probability within `10⁻⁹`. The E1 matrix elements and selection rules
+continue to use the existing cross-engine spectroscopy references. Rutherford
+scattering and the de Broglie ring add 40 checks for head-on and right-angle
+limits, Coulomb turning-point energy, trajectory endpoints, angular
+normalization, wavelength and phase closure.
+
+The historical 2.0 and 3.0 evidence below applies to the specific models and
+versions identified in each record. See [current development status](QUANTUM_LAB_4_IMPLEMENTATION.md).
 
 The original 2.0 record below is preserved. Current 3.0 alpha additions and
 independent numerical evidence are in [3.0 validation](QUANTUM_LAB_3_VALIDATION.md);

@@ -1,24 +1,42 @@
 import {$,esc} from '../components/dom';
 import {modal,closeModal} from '../components/dialog';
 import type {ElementData} from '../types';
-import {labNames,readRoute} from './route';
+import {atomicExperienceRoute,labNames,readRoute} from './route';
 
 const destinations=[
+ ['Live Atom','lab=atomic&experience=live','Complete electron configurations, probability sampling, Bohr and coherent evolution'],
  ['Atomic Explorer','lab=atomic','Atoms, electron configurations, orbitals'],
  ['Periodic Table','lab=periodic','Elements, properties, periodic trends and ground-state orbitals'],
  ['Orbital Comparison','lab=compare','Independent orbital cameras and common physical scale'],
  ['Molecular Lab','lab=molecular','Calculated molecular orbitals'],
  ['Molecular structures','lab=molecular&tool=structures','Water, methane, benzene and other source conformers'],
+ ['Molecule Builder','lab=molecular&tool=builder','Edit, compare, import and export Cartesian molecules'],
+ ['Diatomic molecular dynamics','lab=molecular&tool=md','Harmonic bond, velocity Verlet, energy drift and trajectory export'],
+ ['Periodic molecular dynamics','lab=molecular&tool=md-box','Reduced-unit Lennard–Jones particles, NVE and Andersen thermostat'],
  ['MO reference diagrams','lab=molecular&tool=diagrams','Occupancy, bonding, spin'],
  ['Spectroscopy','lab=spectroscopy','Emission, absorption, photon wavelengths'],
  ['Quantum Dynamics','lab=dynamics','Wavefunction evolution'],
  ['Quantum Experiments','lab=experiments','Measurement, tunneling, fields, qubits'],
  ['Position measurements','lab=experiments&tool=measurement','Born-rule batches and histograms'],
+ ['Single- and double-slit diffraction','lab=experiments&tool=diffraction','Photon and electron detections, which-path markers and classical rays'],
+ ['Stationary quantum tunneling','lab=experiments&tool=stationary-tunneling','Stationary waves, custom potential layers and resonant transmission'],
+ ['Bell states and CHSH','lab=experiments&tool=entanglement','Entanglement, density matrices, local measurement and correlations'],
+ ['Quantum harmonic oscillator','lab=experiments&tool=oscillator','Hermite eigenstates, coherent states and numerical eigenvalues'],
+ ['Stern–Gerlach spin analysis','lab=experiments&tool=stern-gerlach','Sequential spin-½ measurement with configurable axes'],
  ['Quantum tunneling','lab=experiments&tool=tunneling','Gaussian packet and a finite barrier · local Python engine'],
  ['Fields and spin','lab=experiments&tool=fields','Stark, Zeeman and angular momentum · local Python engine'],
  ['Quantum circuits','lab=experiments&tool=quantum&sub=circuits','Qubits, gates and measurements'],
  ['Computational Chemistry','lab=computation','Hartree–Fock and optional local solvers'],
  ['Quantum Materials','lab=materials','Illustrative tight-binding bands'],
+ ['Crystal structures','lab=materials&tool=crystals','Ideal supercells, nearest neighbors, Miller planes and reciprocal vectors'],
+ ['Chain phonons','lab=materials&tool=phonons','Acoustic and optical modes in monoatomic and diatomic harmonic chains'],
+ ['Nanomaterials','lab=materials&tool=nano','Graphene, hexagonal boron nitride, chiral nanotubes and C₆₀'],
+ ['Nuclides and decay','lab=nuclear&tool=decay','Evaluated isotope properties, decay chains and seeded statistics'],
+ ['Hydrogen hyperfine structure','lab=nuclear&tool=hyperfine','Hydrogen contact splitting and the 21 cm transition'],
+ ['Successive ionization','lab=nuclear&tool=ionization','NIST ground configurations and charge-dependent thresholds'],
+ ['Research Workspace','lab=research','Notebooks, reproducible configurations, sweeps and report exports'],
+ ['AI for Science','lab=learning','Physics-informed integration, variational neural states, inverse problems and learned pair potentials'],
+ ['Scientific Validation','lab=validation','Run analytical checks with explicit tolerances and export benchmark results'],
  ['Atomic Theory','lab=history','Timeline and side-by-side model comparison'],
 ];
 interface Preset{name:string;hash:string}
@@ -52,7 +70,9 @@ export function initializeWorkspaceTools(getElements:()=>ElementData[],selectEle
    $('command-status').textContent=entries.length?`${entries.length} results`:'No matches. Try an element name or laboratory.';
    const buttons=[...$('command-results').querySelectorAll<HTMLButtonElement>('button')];
    const highlight=()=>{buttons.forEach((button,i)=>{button.classList.toggle('selected',i===selected);button.id=`command-result-${i}`;button.setAttribute('aria-selected',String(i===selected));});if(buttons.length)input.setAttribute('aria-activedescendant',buttons[selected].id);else input.removeAttribute('aria-activedescendant');};highlight();
-   buttons.forEach((button,i)=>button.onclick=()=>{const e=entries[i];closeModal();if(e.z)selectElement(e.z);else location.hash=e.hash;});
+   buttons.forEach((button,i)=>button.onclick=()=>{const e=entries[i];closeModal();if(e.z)selectElement(e.z);else if(e.hash==='lab=atomic&experience=live')location.hash=atomicExperienceRoute(true).toString();
+   else if(e.hash==='lab=atomic')location.hash=atomicExperienceRoute(false).toString();
+   else location.hash=e.hash;});
    input.onkeydown=e=>{
     if(e.key==='Escape'){e.preventDefault();closeModal();return;}
     if(!buttons.length)return;
@@ -83,15 +103,84 @@ export function initializeWorkspaceTools(getElements:()=>ElementData[],selectEle
  };
 }
 
-/** CSS presentation mode also works where native Fullscreen API is unavailable. */
-export function initializePresentation(){
- const button=$('presentation');let returnFocus:HTMLElement|null=null;
- const exit=()=>{document.body.classList.remove('presenting');button.setAttribute('aria-pressed','false');button.setAttribute('aria-label','Enter presentation mode');returnFocus?.focus();};
- button.onclick=async()=>{
-  if(document.body.classList.contains('presenting')){if(document.fullscreenElement)await document.exitFullscreen().catch(()=>{});exit();return;}
-  returnFocus=document.activeElement as HTMLElement;document.body.classList.add('presenting');button.setAttribute('aria-pressed','true');button.setAttribute('aria-label','Exit presentation mode');
-  await $('viewport').requestFullscreen?.().catch(()=>{/* CSS mode remains available. */});
+/** Keep the existing viewport and controls mounted in both fullscreen modes. */
+export function initializePresentation() {
+ const workspace = $('atomic-workspace');
+ const fullscreen = $('fullscreen');
+ const presentation = $('presentation');
+ const restore = $('restore-controls');
+ let returnFocus: HTMLElement | null = null;
+ let immersiveTrigger: HTMLElement | null = null;
+ let fromWorkspace = false;
+ let nativeExitRequested = false;
+ const inertBackground = new Set<HTMLElement>();
+ const apply = (expanded: boolean, immersive: boolean) => {
+  if (expanded) {
+   for (const child of workspace.parentElement!.children) {
+    if (child instanceof HTMLElement && child !== workspace && !child.inert && !child.matches('dialog, #toast')) {
+     child.inert = true;
+     inertBackground.add(child);
+    }
+   }
+  } else {
+   for (const child of inertBackground) child.inert = false;
+   inertBackground.clear();
+  }
+  document.body.classList.toggle('presenting', expanded);
+  document.body.classList.toggle('immersive', immersive);
+  fullscreen.setAttribute('aria-pressed', String(expanded));
+  fullscreen.setAttribute('aria-label', expanded ? 'Exit fullscreen workspace' : 'Enter fullscreen workspace');
+  presentation.setAttribute('aria-pressed', String(immersive));
+  restore.hidden = !immersive;
+  if (immersive) restore.focus();
  };
- document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)exit();});
- window.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('presenting')){exit();if(document.fullscreenElement)void document.exitFullscreen();}});
+ const exit = () => {
+  if (!document.body.classList.contains('presenting')) return;
+  apply(false, false);
+  if (document.fullscreenElement === workspace && !nativeExitRequested) {
+   nativeExitRequested = true;
+   void document.exitFullscreen().catch(() => { nativeExitRequested = false; });
+  }
+  returnFocus?.focus();
+  returnFocus = null;
+  immersiveTrigger = null;
+ };
+ const enter = (immersive: boolean, trigger: HTMLElement) => {
+  fromWorkspace = document.body.classList.contains('presenting');
+  if (!fromWorkspace) returnFocus = trigger;
+  if (immersive) immersiveTrigger = trigger;
+  apply(true, immersive);
+  if (!fromWorkspace && !nativeExitRequested) void workspace.requestFullscreen?.().catch(() => {});
+ };
+ fullscreen.onclick = () => document.body.classList.contains('presenting') ? exit() : enter(false, fullscreen);
+ presentation.onclick = () => enter(true, presentation);
+ restore.onclick = () => {
+  if (!fromWorkspace) { exit(); return; }
+  apply(true, false);
+  (immersiveTrigger?.isConnected ? immersiveTrigger : presentation).focus();
+  immersiveTrigger = null;
+ };
+ workspace.addEventListener('fullscreenchange', event => {
+  if (event.target !== workspace || document.fullscreenElement === workspace) return;
+  if (nativeExitRequested) {
+   // This event belongs to the previous presentation, which may already have reopened.
+   nativeExitRequested = false;
+   return;
+  }
+  if (!document.fullscreenElement) exit();
+ });
+ window.addEventListener('hashchange', () => { if (readRoute().get('lab') !== 'atomic') exit(); });
+ window.addEventListener('keydown', event => {
+  if (event.defaultPrevented || document.querySelector('dialog[open]')) return;
+  if (event.key === 'Escape') { exit(); return; }
+  if (event.key.toLowerCase() !== 'i' || event.repeat || event.metaKey || event.ctrlKey || event.altKey ||
+      document.body.dataset.page !== 'atomic' ||
+      (event.target instanceof HTMLElement && event.target.closest('input, select, textarea, [contenteditable]'))) return;
+  event.preventDefault();
+  if (document.body.classList.contains('immersive')) restore.click();
+  else {
+   const focused = document.activeElement;
+   enter(true, focused instanceof HTMLElement && workspace.contains(focused) ? focused : presentation);
+  }
+ });
 }

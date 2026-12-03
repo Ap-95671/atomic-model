@@ -4,13 +4,15 @@ import {readFile} from 'node:fs/promises';
 
 test('prepare hydrogen 2p, preserve electron count and restore its actual occupancy',async({page})=>{
  await page.goto('/#lab=atomic');await expect(page.locator('#loading')).toBeHidden();
+ await page.locator('#analysis-drawer > summary').click();
  await page.locator('#prepare-configuration').click();await page.getByRole('button',{name:'Move electron',exact:true}).click();await expect(page.locator('#prepared-summary')).toHaveText('2p1');
  await page.getByRole('button',{name:'Use prepared configuration',exact:true}).click();await expect(page.locator('#orbital-title')).toHaveText('2p_z');await expect(page.locator('#e-count')).toHaveText('1');await expect(page.locator('.configuration')).toHaveText('2p1');await expect(page.locator('.config-status')).toContainText('Pauli exclusion');
  await page.reload();await expect(page.locator('#orbital-scope')).toHaveValue('prepared');await expect(page.locator('#orbital-title')).toHaveText('2p_z');await expect(page.locator('#occupied-picker button')).toHaveText('2p1');
- await page.locator('#orbital-scope').selectOption('ground');await expect(page.locator('#orbital-title')).toHaveText('1s');await expect(page.locator('.configuration')).toHaveText('1s1');
+ await page.locator('#analysis-drawer > summary').click();await page.locator('#orbital-scope').selectOption('ground');await expect(page.locator('#orbital-title')).toHaveText('1s');await expect(page.locator('.configuration')).toHaveText('1s1');
 });
 test('preparation rejects Pauli violations and invalid quantum numbers without changing the atom',async({page})=>{
  await page.goto('/#lab=atomic');await expect(page.locator('#loading')).toBeHidden();await page.locator('#open-table').click();await page.locator('[data-z="2"]').click();await expect(page.locator('#element-name')).toHaveText('Helium');
+ await page.locator('#analysis-drawer > summary').click();
  await page.locator('#prepare-configuration').click();await page.locator('#prepare-n').fill('1');await page.locator('#prepare-l').fill('0');await page.locator('#prepare-spin').selectOption('-0.5');await page.getByRole('button',{name:'Move electron',exact:true}).click();await expect(page.locator('#prepare-error')).toContainText('Pauli');
  await page.locator('#prepare-n').fill('2');await page.locator('#prepare-l').fill('2');await page.getByRole('button',{name:'Move electron',exact:true}).click();await expect(page.locator('#prepare-error')).toContainText('l < n');await page.keyboard.press('Escape');await expect(page.locator('.configuration')).toHaveText('1s2');
 });
@@ -34,7 +36,7 @@ test('molecular presentation, display quality, camera state and high-resolution 
  await page.reload();await expect(page.locator('.lab-status')).toHaveText('Calculation complete.');await expect(page.locator('[data-v-quality]')).toHaveValue('high');
 });
 test('atomic camera and individual subshell visibility survive a shared URL',async({page})=>{
- await page.goto('/#lab=atomic');await expect(page.locator('#loading')).toBeHidden();await page.locator('#orbital-scope').selectOption('explore');await page.locator('[data-family="1"]').click();await expect(page.locator('#loading')).toBeHidden();await page.locator('#overlay').selectOption('subshell');await expect(page.locator('#loading')).toBeHidden();await page.locator('[data-overlay-state]').first().uncheck();await expect(page.locator('#loading')).toBeHidden();await page.locator('#camera-preset').selectOption('z');await page.reload();await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('[data-overlay-state]').first()).not.toBeChecked();await expect(page.locator('#camera-preset')).toHaveValue('z');
+ await page.goto('/#lab=atomic');await expect(page.locator('#loading')).toBeHidden();await page.locator('#orbital-scope').selectOption('explore');await page.locator('[data-family="1"]').click();await expect(page.locator('#loading')).toBeHidden();await page.locator('#overlay').selectOption('subshell');await expect(page.locator('#loading')).toBeHidden();await page.locator('[data-overlay-state]').first().uncheck();await expect(page.locator('#loading')).toBeHidden();await page.locator('#display-toggle').click();await page.locator('#camera-preset').selectOption('z');await page.reload();await expect(page.locator('#loading')).toBeHidden();await expect(page.locator('[data-overlay-state]').first()).not.toBeChecked();await expect(page.locator('#camera-preset')).toHaveValue('z');
 });
 for(const route of ['periodic','compare'])for(const width of [390,1440])test(`complete ${route} works at ${width}px with accessible controls`,async({page})=>{
  await page.setViewportSize({width,height:900});await page.goto('/#lab='+route);if(route==='compare')await expect(page.locator('.lab-status')).toHaveText('Calculation complete.');else await expect(page.locator('#periodic-page-grid button')).toHaveCount(118);
@@ -48,5 +50,5 @@ test('new comparison and periodic modules retain bounded memory and two renderer
  await cdp.send('HeapProfiler.collectGarbage');const after=await cdp.send('Runtime.getHeapUsage');expect(after.usedSize-before.usedSize).toBeLessThan(5*1024*1024);expect(await page.evaluate(()=>(window as unknown as {contexts:Set<RenderingContext>}).contexts.size)).toBeLessThanOrEqual(2);
 });
 test('guided molecular preparation mounts the intended tool and parameters directly',async({page})=>{
- await page.goto('/');await expect(page.locator('#loading')).toBeHidden();await page.getByRole('button',{name:'Take a guided tour'}).click();await page.getByRole('button',{name:'Find the H₂⁺ bond minimum',exact:true}).click();await expect(page.locator('.lab-status')).toHaveText('Calculation complete.');await expect(page.locator('[name="distance"]')).toHaveValue('2.5');await expect(page.locator('#lab-workspace h1')).toHaveText('Molecular Lab');
+ await page.goto('/');await expect(page.locator('#loading')).toBeHidden();await page.getByRole('button',{name:'Scientific guide ↗'}).click();await page.getByRole('button',{name:'Find the H₂⁺ bond minimum',exact:true}).click();await expect(page.locator('.lab-status')).toHaveText('Calculation complete.');await expect(page.locator('[name="distance"]')).toHaveValue('2.5');await expect(page.locator('#lab-workspace h1')).toHaveText('Molecular Lab');
 });

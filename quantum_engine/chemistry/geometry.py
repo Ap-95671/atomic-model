@@ -108,9 +108,10 @@ def optimize(request: ChemistryRequest, options: GeometryOptions, progress: Prog
                               'gradient_rms':float(np.sqrt(np.mean(gradient**2))), 'evaluations':evaluations,
                               'steps':int(fitted.nit), 'history':history, 'initial_centers_a0':initial,
                               'energy_lowering_hartree':history[0]['total_energy_hartree']-energy,
+                              'input_provenance': 'User XYZ in Å' if request.system == 'custom' else 'Catalog initialization',
                               'final_bonds':bonds, 'final_angles':angles,
                               'connectivity_note':'Display bonds inferred from covalent radii; no calculated bond orders.'}
-    result['assumptions'] += ' Geometry uses analytic gradients and local BFGS minimization; finite basis and functional errors remain. Molecular imports and open-shell geometry optimization are not supported in this workflow.'
+    result['assumptions'] += ' Geometry uses analytic gradients and local BFGS minimization; finite basis and functional errors remain. Imported XYZ supports bounded closed-shell systems. Electronic structure uses the supplied Cartesian coordinates.'
     if vibrations:
         progress({'stage':'Analytic Hessian and normal-mode analysis'})
         # Rebuild at final geometry; never reuse the initial-geometry Hessian.

@@ -1,5 +1,20 @@
 # Cloudflare Pages browser demo
 
+## Development candidate
+
+The validated source candidate contains the Live Atom homepage, occupancy
+clouds, browser-supported coherent states and 1D/2D numerical propagation.
+The live production service still reports
+[`d8d1a64c037d50012884c9cc0ca68973aed1ae37`](https://quantum-atom-lab-ap95671.pages.dev/build-info.json).
+Use [PR #12](https://github.com/Ap-95671/atomic-model/pull/12) to review the
+candidate and the [release process](RELEASE_PROCESS.md) to verify the
+authorized deployment. The published browser edition has no Python backend.
+
+The 4.0 development branch builds the same static target. Its dense rendering,
+coherent drive and historical experiments are independently testable with
+Playwright blocking `/api/**`. Check the live site's `build-info.json` for the
+actual production revision. See the [development report](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 ## Status
 
 **Live website: https://quantum-atom-lab-ap95671.pages.dev/**

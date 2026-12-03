@@ -1,5 +1,10 @@
 # Offline scientific data provenance
 
+The browser coherent-drive and historical-scattering experiments use constants
+from CODATA 2022. They compute their curves on demand. The existing browser
+spectroscopy dataset supplies reproducible hydrogenic E1 coefficients to the
+coherent drive. [CODATA 2022](https://physics.nist.gov/cuu/pdf/JPCRD2022CODATA.pdf)
+
 Retrieved 2 November 2026. Runtime calculations never fetch remote data.
 Rebuild `elements.json` and `isotopes.json` with:
 

@@ -1,6 +1,7 @@
 import type {ElementData,Species} from '../types';
 import {distribution,gaussLegendre,harmonic,interpolate,linspace,minimize,radial,random,wave} from './math';
 import {extract,sampleGrid} from './mesh';
+import {orbitalSampler} from './orbital-sampling';
 export interface Reference {elements:ElementData[];isotopes:Record<string,Species['isotopes']>;configurations:Record<string,Species['electronic']>;constants:Record<string,number>;radial_dipoles:Record<string,number>;angular_dipoles_squared:Record<string,number>;diagrams:Record<string,unknown>;structures:Record<string,unknown>;catalog:unknown;}
 export function number(p:URLSearchParams,key:string,def:number,min:number,max:number,integer=false){const v=p.has(key)?Number(p.get(key)):def;if(!Number.isFinite(v)||v<min||v>max||(integer&&!Number.isInteger(v)))throw new Error(`${key} must be ${integer?'an integer ':''}${min}…${max}.`);return v;}
 export function species(p:URLSearchParams,data:Reference):Species&{nuclear_mass_u:number}{
@@ -16,11 +17,12 @@ export function transition(ni:number,nf:number,atom:ReturnType<typeof species>,d
 export function orbital(p:URLSearchParams,data:Reference){
  const s=state(p),atom=species(p,data),z=atom.one_electron?atom.z:number(p,'zeff',1,.1,118),a=scale(atom,z,data),d=distribution(s.n,s.l),mode=p.get('mode')??'cloud';
  if(!['cloud','surface'].includes(mode))throw new Error('Unknown display mode');
- const points:number[][]=[],phases:number[]=[],surfaces=[],threshold=number(p,'threshold',.06,.005,.4),count=number(p,'points',5000,1000,8000,true),rng=random(42),angularMaximum=(2*s.l+1)/(2*Math.PI);
- if(mode==='cloud')for(let i=0;i<count;i++){
-  const r=interpolate(d.cdf,d.r,rng());let u=0,phi=0,y:[number,number]=[0,0];
-  for(let j=0;j<10000;j++){u=2*rng()-1;phi=2*Math.PI*rng();y=harmonic(s.l,s.m,u,phi,s.basis);if(rng()*angularMaximum<=y[0]**2+y[1]**2)break;if(j===9999)throw new Error('Angular sampling did not converge');}
-  points.push([r*Math.sqrt(1-u*u)*Math.cos(phi),r*Math.sqrt(1-u*u)*Math.sin(phi),r*u]);const rv=radial(s.n,s.l,r);phases.push(Math.atan2(rv*y[1],rv*y[0]));
+ const points:number[][]=[],phases:number[]=[],surfaces=[],threshold=number(p,'threshold',.06,.005,.4),count=number(p,'points',5000,1000,8000,true);
+ if(mode==='cloud'){
+  const sample=orbitalSampler(s,42,d);
+  for(let i=0;i<count;i++){
+   const [x,y,z,phase]=sample();points.push([x,y,z]);phases.push(phase);
+  }
  }
  let node_mesh=null;const phase=(p:number[])=>{const v=wave(s.n,s.l,s.m,s.basis,p);return Math.atan2(v[1],v[0]);};
  if(mode==='surface'||p.get('nodes')==='true'&&s.l>0&&s.basis==='real'){

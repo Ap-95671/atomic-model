@@ -2,6 +2,7 @@
 from dataclasses import asdict, dataclass, fields
 import math
 from typing import Any
+from .xyz import parse_xyz
 
 DIATOMICS = {
     "h2plus": ("H₂⁺", (1, 1), 1, 1), "h2": ("H₂", (1, 1), 0, 0),
@@ -44,6 +45,8 @@ class ChemistryRequest:
     guess: str = "minao"
     max_cycles: int = 100
     diis: bool = True
+    xyz: str | None = None
+    charge: int = 0
 
     @classmethod
     def parse(cls, data: Any) -> "ChemistryRequest":
@@ -53,7 +56,7 @@ class ChemistryRequest:
         unknown = set(data)-valid
         if unknown:
             raise ValueError("Unknown chemistry fields: "+", ".join(sorted(unknown)))
-        for name in ("spin", "orbital", "grid_level", "max_cycles"):
+        for name in ("spin", "orbital", "grid_level", "max_cycles", "charge"):
             if name in data and type(data[name]) is not int:
                 raise ValueError(f"{name} must be an integer")
         for name in ("distance", "threshold"):
@@ -69,7 +72,7 @@ class ChemistryRequest:
         return request
 
     def validate(self) -> None:
-        if self.system not in DIATOMICS and self.system not in MOLECULES:
+        if self.system not in DIATOMICS and self.system not in MOLECULES and self.system != "custom":
             raise ValueError("Select a supported chemistry system")
         if self.method not in METHODS or self.basis not in BASES:
             raise ValueError("Unsupported method or basis")
@@ -77,7 +80,18 @@ class ChemistryRequest:
             raise ValueError("Separation must be .6…10 a0")
         if not 0 <= self.spin <= 4:
             raise ValueError("spin = Nalpha-Nbeta must be 0…4")
-        if self.system in DIATOMICS:
+        if self.system == "custom":
+            atoms, _ = parse_xyz(self.xyz)
+            if type(self.charge) is not int or not -2 <= self.charge <= 2:
+                raise ValueError("Custom geometry charge must be an integer from −2 to 2")
+            if self.spin or self.method not in ("hf", "rhf", "pbe", "b3lyp"):
+                raise ValueError("Custom geometry supports closed-shell RHF/RKS only")
+            electrons = sum(atoms)-self.charge
+            if not 2 <= electrons <= 32:
+                raise ValueError("Custom geometry supports 2–32 electrons")
+        elif self.xyz is not None or self.charge:
+            raise ValueError("XYZ and explicit charge apply only to custom geometry")
+        elif self.system in DIATOMICS:
             _, zs, charge, _ = DIATOMICS[self.system]
             electrons = sum(zs)-charge
         else:
@@ -101,4 +115,8 @@ class ChemistryRequest:
             raise ValueError("Broken-symmetry guess is supported only for H2, UHF, spin=0")
 
     def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
+        data = asdict(self)
+        if self.system != "custom":
+            data.pop("xyz")
+            data.pop("charge")
+        return data

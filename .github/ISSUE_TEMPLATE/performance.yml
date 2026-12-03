@@ -1,0 +1,25 @@
+name: Performance report
+description: Report slow sampling, drawing, propagation or other measurable regressions
+labels: [performance]
+body:
+  - type: input
+    id: environment
+    attributes:
+      label: Commit, execution mode, hardware and browser
+      description: Include device/GPU class and browser version where known.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps, workload and settings
+      description: Include sample count, resolution, viewport size, and whether the run was warm or cold.
+    validations:
+      required: true
+  - type: textarea
+    id: observations
+    attributes:
+      label: Measurements and baseline
+      description: Give units and sample duration. Label frame callbacks, browser wall time, memory and any GPU timing separately.
+    validations:
+      required: true

@@ -1,0 +1,18 @@
+name: Documentation improvement
+description: Suggest a correction or report missing instructions
+labels: [documentation]
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Affected page or section
+      description: Provide a URL, file path, or relevant heading.
+    validations:
+      required: true
+  - type: textarea
+    id: change
+    attributes:
+      label: Current problem and proposed correction
+      description: Include the affected version or execution mode and supporting references if relevant.
+    validations:
+      required: true

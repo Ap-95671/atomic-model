@@ -1,5 +1,24 @@
 # Experimental Python SDK · API version 1
 
+The 3.4 continuation exposes the bounded local spatial solver directly:
+
+```python
+from quantum_atom_lab import spatial_propagation_3d
+
+result = spatial_propagation_3d(grid=32, duration=2.0, dt=0.025)
+print(result["frames"][-1]["norm"])
+```
+
+The solver returns central complex slices, coordinates, diagnostics and final
+probability density with x varying fastest within each xy plane. It uses
+NumPy/SciPy and runs independently of PySCF. The local application wraps
+the same solver in a bounded cancellable subprocess. [Model and limits](QUANTUM_DYNAMICS.md)
+
+The 4.0 branch increments through the rendering and coherent-drive work use
+the browser controller and its TypeScript models. The installed Python SDK
+continues to expose the documented v1 interface and the underlying hydrogenic
+transition calculation. See the [implementation report](QUANTUM_LAB_4_IMPLEMENTATION.md).
+
 Distribution `quantum-atom-lab==3.0.0a1`; import `quantum_atom_lab`. Tested with
 Python 3.14.7. Core dependencies match `requirements.txt`; optional computation
 matches `requirements-computation.txt`. No server/browser/Pygame/PySCF import is
