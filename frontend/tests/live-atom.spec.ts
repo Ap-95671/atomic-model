@@ -1,9 +1,19 @@
 import { expect, test, type Page } from '@playwright/test';
 
-const open = async (page: Page, z=1) => {
+const navigateToLiveAtom = async (page: Page, z=1) => {
   const route = new URLSearchParams({lab:'atomic',experience:'live',session:'atomic',params:JSON.stringify({z:String(z),scope:'ground'})});
   await page.goto('/#'+route);
+};
+
+const open = async (page: Page, z=1) => {
+  await navigateToLiveAtom(page, z);
   await expect(page.locator('#live-status')).toContainText('probability samples ready');
+};
+
+const openWorkspace = async (page: Page) => {
+  await navigateToLiveAtom(page);
+  await expect(page.locator('#atomic-workspace')).toHaveClass(/\blive-experience\b/);
+  await expect(page.locator('#loading')).toBeHidden();
 };
 
 test('Live Atom shares the homepage canvas and keeps the element when switching experiences',async({page})=>{
@@ -82,7 +92,7 @@ test('seeded live samples restart and reuse their buffers; fullscreen modes reta
 });
 
 test('immersive keyboard shortcut restores focus to the originating control', async ({ page }) => {
-  await open(page);
+  await openWorkspace(page);
   const camera = page.getByRole('button', { name: 'Reset camera' });
   const restore = page.getByRole('button', { name: 'Restore controls' });
 
@@ -94,7 +104,7 @@ test('immersive keyboard shortcut restores focus to the originating control', as
 });
 
 test('restoring immersive controls keeps the fullscreen keyboard context', async ({ page }) => {
-  await open(page);
+  await openWorkspace(page);
   const camera = page.getByRole('button', { name: 'Reset camera' });
   const restore = page.getByRole('button', { name: 'Restore controls' });
   const fullscreen = page.locator('#fullscreen');
@@ -133,7 +143,7 @@ test('a delayed native fullscreen exit does not close a reopened immersive view'
     });
   });
 
-  await open(page);
+  await openWorkspace(page);
   const camera = page.getByRole('button', { name: 'Reset camera' });
   const restore = page.getByRole('button', { name: 'Restore controls' });
   await camera.press('i');
