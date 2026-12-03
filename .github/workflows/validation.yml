@@ -145,3 +145,10 @@ jobs:
           QAL_STATIC_TEST: '1'
           QAL_TEST_BROWSER: ${{ matrix.engine }}
         run: npm --prefix frontend run test:e2e -- qal-extensions.spec.ts
+      - name: Verify Live Atom fullscreen focus
+        env:
+          QAL_STATIC_TEST: '1'
+          QAL_TEST_BROWSER: ${{ matrix.engine }}
+        run: >-
+          npm --prefix frontend run test:e2e -- live-atom.spec.ts --grep
+          'immersive keyboard shortcut|fullscreen keyboard context|delayed native fullscreen exit'

@@ -110,6 +110,45 @@ test('restoring immersive controls keeps the fullscreen keyboard context', async
   await expect(fullscreen).toBeFocused();
 });
 
+test('a delayed native fullscreen exit does not close a reopened immersive view', async ({ page }) => {
+  await page.addInitScript(() => {
+    let nativeFullscreen: HTMLElement | null = null;
+    let nativeExitPending = false;
+    Object.defineProperty(document, 'fullscreenElement', { get: () => nativeFullscreen });
+    HTMLElement.prototype.requestFullscreen = function () {
+      if (nativeExitPending) return Promise.reject(new Error('Native fullscreen exit in progress'));
+      nativeFullscreen = this;
+      this.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+      return Promise.resolve();
+    };
+    document.exitFullscreen = () => new Promise<void>(resolve => {
+      nativeExitPending = true;
+      const previousFullscreen = nativeFullscreen;
+      document.addEventListener('test-native-fullscreen-exit', () => {
+        nativeFullscreen = null;
+        nativeExitPending = false;
+        resolve();
+        previousFullscreen?.dispatchEvent(new Event('fullscreenchange', { bubbles: true }));
+      }, { once: true });
+    });
+  });
+
+  await open(page);
+  const camera = page.getByRole('button', { name: 'Reset camera' });
+  const restore = page.getByRole('button', { name: 'Restore controls' });
+  await camera.press('i');
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(camera).toBeFocused();
+  await page.keyboard.press('i');
+  await expect(restore).toBeFocused();
+
+  await page.evaluate(() => document.dispatchEvent(new Event('test-native-fullscreen-exit')));
+  await expect(restore).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(camera).toBeFocused();
+});
+
 test('coherent playback changes expectations and stationary states conserve density',async({page})=>{
   await open(page);
   await page.locator('#live-mode').selectOption('coherent');
