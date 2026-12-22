@@ -55,6 +55,13 @@ final density cube are returned. The job deadline is at most 12 seconds.
 The final cube supports axial slices and an optional WebGL2 relative-density
 ray-marched view. The Python SDK exposes `spatial_propagation_3d`.
 
+Regional probabilities sum to the surviving norm. They use the same sampled
+x interval as the potential. Rectangular walls, slit walls and finite wells
+exclude both endpoints. Layers include the left endpoint and exclude the
+right. The interaction region includes slit openings and zero-height layers.
+Other models retain a closed interval centered at zero with the specified
+width. Two grids can therefore sample different effective widths.
+
 Regional left and right probabilities include any incident state and can be
 interpreted as scattering coefficients only after separation, away from
 wraparound or absorption. Energy drift measures the stated discretization,

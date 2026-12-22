@@ -57,6 +57,12 @@ dataset-specific attribution, version, redistribution review and a checksum.
 
 ## Numerical propagation and open-system optics continuation
 
+- At grid spacing 0.5 a₀ and wall width 1.5 a₀, two grid columns coincide
+  exactly with the potential boundaries. For the same initial packet with
+  and without the rectangular wall, the difference in total energies divided
+  by the wall height equals its occupation. The tests check this identity
+  in 1D, 2D and 3D and verify that all three regions sum to the norm.
+
 - Browser TDSE checks cover the analytical complex free Gaussian in 1D and as
   a separable 2D product, the hard-wall ground-state phase, a Crank–Nicolson
   comparison with the free reference, oscillator time-step refinement, a

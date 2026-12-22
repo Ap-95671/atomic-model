@@ -68,6 +68,34 @@ close(compare(two,(x,y)=>{
   return [a*c-b*d,a*d+b*c];
 }),0,2e-7);
 close(two.last.norm,1,1e-9);close(two.last.position[1],1,1e-8);
+// Grid columns at ±0.75 coincide with both wall boundaries. The initial
+// kinetic energy cancels, leaving the probability in the sampled potential.
+for (const [dimension,grid,length] of [[1,128,64],[2,64,32]]) {
+  const setup = {dimension,grid,length,width:1.5,center:0,duration:.05};
+  const reference = run(setup).first;
+  const wall = run({...setup,potential:'barrier'}).first;
+  const expected = (wall.energy-reference.energy)/defaults.height;
+  // Free columns through slit openings and a zero-height well count too.
+  const zero = run({...setup,potential:'finite-well',height:0}).first;
+  close(zero.interaction,expected,1e-12);
+  if (dimension === 2) {
+    const slit = run({...setup,potential:'double-slit'}).first;
+    close(slit.interaction,expected,1e-12);
+  }
+  for (const potential of ['barrier','finite-well',...(dimension===1?['layers']:[])]) {
+    const {first,last} = run({...setup,potential,layers:'1.5,2'});
+    const occupied = (first.energy-reference.energy)/(potential==='finite-well'?-2:2);
+    close(first.interaction,occupied,1e-12);
+    if (potential==='layers') {
+      // A layer includes the left endpoint and excludes the right one.
+      assert.ok(first.right > first.left); assertions++;
+    } else {
+      close(first.left,(1-expected)/2,1e-12);
+      close(first.right,(1-expected)/2,1e-12);
+    }
+    close(last.left+last.interaction+last.right,last.norm,1e-12);
+  }
+}
 const slits=run({dimension:2,grid:128,length:32,center:-6,centerY:0,momentum:2,momentumY:0,potential:'double-slit',height:10,sigma:2.5,duration:5,dt:.025});
 assert.ok(slits.last.right>.05 && slits.last.left>.05);assertions++;
 for (let col=0;col<128;col+=16) for(let row=0;row<64;row+=8) {

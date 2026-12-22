@@ -120,28 +120,46 @@ export function checkConfig(c: Config) {
   return {config: c, dx, steps, dt: c.duration / steps, x: Array.from({length:c.grid}, (_, i) => (i + offset) * dx - c.length / 2)};
 }
 
+const insideWall = (x: number, width: number) => Math.abs(x) < width / 2;
+
 export function staticPotential(c: Config, x: number, y: number) {
   switch (c.potential) {
     case 'harmonic': return .5 * (c.mass ?? 1) * c.omega ** 2 * (x * x + y * y);
-    case 'finite-well': return Math.abs(x) < c.width / 2 ? -c.height : 0;
+    case 'finite-well': return insideWall(x,c.width) ? -c.height : 0;
     case 'soft-coulomb': return -c.height / Math.sqrt(x * x + y * y + c.width * c.width);
-    case 'barrier': return Math.abs(x) < c.width / 2 ? c.height : 0;
-    case 'double-slit': return Math.abs(x) < c.width / 2 && Math.abs(Math.abs(y) - c.gap / 2) >= c.width / 2 ? c.height : 0;
+    case 'barrier': return insideWall(x,c.width) ? c.height : 0;
+    case 'double-slit': return insideWall(x,c.width) && Math.abs(Math.abs(y) - c.gap / 2) >= c.width / 2 ? c.height : 0;
     case 'double-well': return -c.height * (Math.exp(-((x - c.gap / 2) ** 2 + y * y) / (2 * c.width ** 2)) +
       Math.exp(-((x + c.gap / 2) ** 2 + y * y) / (2 * c.width ** 2)));
     default: return 0;
   }
 }
 
-export function samplePotential(setup: Setup) {
-  const {config, x} = setup;
-  const n = x.length, rows = config.dimension === 2 ? n : 1;
-  const layers = config.potential==='layers' ? parseLayers(config.layers??'') : [];
+function layerProfile(config: Config) {
+  const layers = parseLayers(config.layers??'');
   const span = layers.reduce((total,layer)=>total+layer.width,0);
   let right = -span/2;
   const pieces = layers.map(layer=>({right:right+=layer.width,height:layer.height}));
+  return {left:-span/2, right, pieces};
+}
+
+/** Columns in a slit or a zero-height layer still belong to the interaction region. */
+export function interactionRegions({config, x}: Setup) {
+  const profile = config.potential === 'layers' ? layerProfile(config) : null;
+  const wall = ['barrier','double-slit','finite-well'].includes(config.potential);
+  return x.map(xx => {
+    if (profile) return xx < profile.left ? -1 : xx >= profile.right ? 1 : 0;
+    if (wall) return insideWall(xx,config.width) ? 0 : Math.sign(xx);
+    return xx < -config.width/2 ? -1 : xx > config.width/2 ? 1 : 0;
+  });
+}
+
+export function samplePotential(setup: Setup) {
+  const {config, x} = setup;
+  const n = x.length, rows = config.dimension === 2 ? n : 1;
+  const profile = config.potential === 'layers' ? layerProfile(config) : null;
   const evaluate = config.potential === 'custom' ? parsePotential(config.expression ?? '') :
-    config.potential==='layers' ? (xx: number) => xx < -span/2 ? 0 : pieces.find(piece=>xx<piece.right)?.height??0 :
+    profile ? (xx: number) => xx < profile.left ? 0 : profile.pieces.find(piece=>xx<piece.right)?.height??0 :
     (xx: number, yy: number) => staticPotential(config,xx,yy);
   return Float64Array.from({length:n*rows},(_,i) => {
     const xx = x[i % n], yy = rows === 1 ? 0 : x[Math.floor(i / n)];

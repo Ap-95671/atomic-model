@@ -72,10 +72,14 @@ def spatial_3d(parameters, progress=None):
     kz = k[:, None, None]
     kinetic = (kx*kx + ky*ky + kz*kz)/2
     drift = np.exp(-1j*dt*kinetic)
+    # Sampled wall planes exclude both endpoints. Other models retain
+    # the closed diagnostic interval independently of potential height.
+    inside = abs(axis) < c.width/2 if c.potential == 'barrier' else abs(axis) <= c.width/2
+    left, right = (axis < 0) & ~inside, (axis > 0) & ~inside
     if c.potential == 'harmonic':
         base = .5*c.omega**2*(x*x+y*y+z*z)
     elif c.potential == 'barrier':
-        base = c.height*(abs(x) < c.width/2)
+        base = c.height*inside[None, None, :]
     else:
         base = np.zeros_like(x)
     def layer(coordinate):
@@ -117,8 +121,8 @@ def spatial_3d(parameters, progress=None):
             position=[float(np.sum(weight*v)/norm) for v in (x,y,z)] if norm > 1e-12 else [],
             momentum=[float(np.sum(spectrum*v)/norm) for v in (kx,ky,kz)] if norm > 1e-12 else [],
             edge=float(weight[edge].sum()), high=float(spectrum[high].sum()),
-            left=float(weight[...,axis < -c.width/2].sum()), interaction=float(weight[...,abs(axis) <= c.width/2].sum()),
-            right=float(weight[...,axis > c.width/2].sum()), real=np.round(sl.real.ravel(),9), imag=np.round(sl.imag.ravel(),9)))
+            left=float(weight[...,left].sum()), interaction=float(weight[...,inside].sum()),
+            right=float(weight[...,right].sum()), real=np.round(sl.real.ravel(),9), imag=np.round(sl.imag.ravel(),9)))
         if progress:
             progress({'stage':f'3D frame {iteration+1} of {len(records)}','iteration':int(target)})
     energy_change = None

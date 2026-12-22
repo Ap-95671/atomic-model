@@ -1,14 +1,13 @@
-import { parseLayers } from '../experiments/scattering';
 import { fftPlan } from './fft';
 import { cayley } from './cayley';
 import { dirichletEnergies, dirichletStates, separableDirichletStates } from './eigen';
-import { samplePotential, type Frame, type Setup, type Result } from './model';
+import { interactionRegions, samplePotential, type Frame, type Setup, type Result } from './model';
 
 /** Snapshots are Float32 transfers. Internal evolution and integrals use Float64. */
 export function* propagate(setup: Setup): Generator<Frame, Result> {
   const { config: c, dx, dt, steps, x } = setup;
   const mass = c.mass ?? 1;
-  const interactionWidth=c.potential==='layers'?parseLayers(c.layers??'').reduce((sum,layer)=>sum+layer.width,0):c.width;
+  const regions = interactionRegions(setup);
   const n = c.grid, ny = c.dimension === 2 ? n : 1, size = n * ny, dv = dx ** c.dimension;
   const r = new Float64Array(size), m = new Float64Array(size);
   const base = samplePotential(setup), potential = new Float64Array(size);
@@ -76,7 +75,7 @@ export function* propagate(setup: Setup): Generator<Frame, Result> {
       const weight = (r[i] ** 2 + m[i] ** 2) * dv;
       norm += weight; positionX += xx * weight; positionY += yy * weight; energy += potential[i] * weight;
       if (Math.max(Math.abs(xx), Math.abs(yy)) > .4 * c.length) edge += weight;
-      if (xx < -interactionWidth / 2) left += weight; else if (xx > interactionWidth / 2) right += weight; else interaction += weight;
+      if (regions[column] < 0) left += weight; else if (regions[column] > 0) right += weight; else interaction += weight;
       const next = column + 1 < n ? i + 1 : i - n + 1;
       const previous = column > 0 ? i - 1 : i + n - 1;
       const nextR = hard && column === n - 1 ? 0 : r[next], nextI = hard && column === n - 1 ? 0 : m[next];

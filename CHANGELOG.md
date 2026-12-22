@@ -2,6 +2,10 @@
 
 ## Laboratory and research workspace development increment
 
+- Corrected regional probabilities when a spatial grid samples the exact
+  edge of a rectangular wall, finite well, slit wall or layered potential.
+  Propagated states and energies are unchanged.
+
 - Added independently configurable spatial-grid and time-step diagnostics,
   excited 1D states, separable 2D stationary states, and layered wave propagation.
 - Added evaluated isotope and ionization tools, seeded serial-decay statistics,

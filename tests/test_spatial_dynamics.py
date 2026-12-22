@@ -10,6 +10,22 @@ from quantum_engine.dynamics.spatial import spatial_3d
 
 
 class Spatial3DTests(unittest.TestCase):
+    def test_wall_boundary_planes_agree_with_potential_energy(self):
+        # dx = 0.5. The planes at ±0.75 are outside this sampled wall.
+        config = dict(length=16, sigma=1.5, center=[0, 0, 0], duration=.05,
+                      dt=.05, width=1.5, height=2.)
+        free = spatial_3d(config)['frames'][0]
+        result = spatial_3d({**config, 'potential': 'barrier'})
+        first = result['frames'][0]
+        # The initial wavefunction is identical, so kinetic energy cancels.
+        expected = (first['energy'] - free['energy']) / config['height']
+        self.assertAlmostEqual(first['interaction'], expected, places=12)
+        self.assertAlmostEqual(first['left'], (1 - expected) / 2, places=12)
+        self.assertAlmostEqual(first['right'], (1 - expected) / 2, places=12)
+        for frame in result['frames']:
+            total = frame['left'] + frame['interaction'] + frame['right']
+            self.assertAlmostEqual(total, frame['norm'], places=12)
+
     def test_core_job_cancels_without_pyscf(self):
         from backend.jobs.manager import JobManager
         manager = JobManager(BoundedSemaphore(1))
